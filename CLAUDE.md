@@ -20,6 +20,8 @@ charges/payments/outstanding, and sends **available dates on WhatsApp**. Plan: `
 - `tenant_id` on every business row; every query filters `req.auth.tenantId`. Super admin = `tenant_id NULL`.
 - Money = `numeric(12,2)`; dates = `date` (no TZ); app TZ Asia/Kolkata. Outstanding is **computed** (total − paid), never stored.
 - Item `kind` decides behaviour: `day` (date × stock_qty), `slot` (date × named slot, e.g. farm house), `project` (deadline + capacity per week/month, e.g. video editing). Availability for all three lives in `services/availability.ts`.
+- **Booking = date-wise rows** (AskForFreelance only): each `booking_lines` row has its own `line_date`, `event`, `venue`, service and rate (a wedding: 22 garba, 25 reception). Booking from/to = first/last line date (server computes). A dated line holds stock only on its own day. `bookings.lump_sum` = total typed by hand instead of the line sum. Form has no status choice: Save = confirmed. `notes` is shown as Remark.
+- Schema change → `aff-update.bat` runs `pnpm db:generate` before typecheck; the new migration in `apps/api/drizzle/` is committed and applied on API start.
 - **Simple first**: forms show only fields for the item's kind, sensible defaults, one primary action per screen. Don't add settings the user didn't ask for.
 - WhatsApp: tenant token else shared platform token; always offer free `wa.me` share too.
 - UI languages: Gujarati + English (GST-Invoice `i18n.ts` pattern). Mobile-first PWA. Font: Segoe UI → Noto Sans Gujarati.

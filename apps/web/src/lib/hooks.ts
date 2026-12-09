@@ -33,7 +33,7 @@ export interface Item {
   color: string;
   isActive: boolean;
 }
-export interface BookingLine { id?: string; itemId: string; qty: number; rate: number; days: number; slot: string; amount?: number; itemName?: string; kind?: ItemKind; unit?: string }
+export interface BookingLine { id?: string; itemId: string; qty: number; rate: number; days: number; slot: string; lineDate?: string | null; event?: string; venue?: string; amount?: number; itemName?: string; kind?: ItemKind; unit?: string }
 export interface Payment { id: string; partyId: string; bookingId: string | null; payDate: string; amount: number; mode: string; note: string; partyName?: string; bookingNo?: string | null }
 export interface Booking {
   id: string;
@@ -47,6 +47,7 @@ export interface Booking {
   guests: number;
   extraCharges: number;
   discount: number;
+  lumpSum?: boolean;
   deposit: number;
   deliveryDate: string | null;
   workStatus: '' | 'received' | 'editing' | 'delivered';
@@ -58,7 +59,7 @@ export interface Booking {
   partyName?: string;
   partyMobile?: string;
   lines?: BookingLine[];
-  items?: { itemId: string; name: string; qty: number; slot: string; color: string }[];
+  items?: { itemId: string; name: string; qty: number; slot: string; color: string; date?: string | null; event?: string; venue?: string }[];
   payments?: Payment[];
 }
 

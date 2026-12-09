@@ -136,6 +136,8 @@ export const bookings = pgTable(
     guests: integer('guests').notNull().default(0),
     extraCharges: amount('extra_charges'),
     discount: amount('discount'),
+    /** total typed by hand (lump sum) instead of the sum of the lines */
+    lumpSum: boolean('lump_sum').notNull().default(false),
     total: amount('total'),
     /** refundable, not income */
     deposit: amount('deposit'),
@@ -165,6 +167,10 @@ export const bookingLines = pgTable(
     rate: amount('rate'),
     days: integer('days').notNull().default(1),
     slot: text('slot').notNull().default(''),
+    /** day of this line; null = whole booking range */
+    lineDate: date('line_date'),
+    event: text('event').notNull().default(''),
+    venue: text('venue').notNull().default(''),
     amount: amount('amount'),
   },
   (t) => [index('booking_lines_booking_idx').on(t.bookingId), index('booking_lines_item_idx').on(t.itemId)],

@@ -167,7 +167,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const paid = await bookingPaid(ids);
     const lines = ids.length
       ? await db
-          .select({ bookingId: schema.bookingLines.bookingId, itemId: schema.bookingLines.itemId, name: schema.items.name, qty: schema.bookingLines.qty, slot: schema.bookingLines.slot, color: schema.items.color })
+          .select({ bookingId: schema.bookingLines.bookingId, itemId: schema.bookingLines.itemId, name: schema.items.name, qty: schema.bookingLines.qty, slot: schema.bookingLines.slot, color: schema.items.color, date: schema.bookingLines.lineDate, event: schema.bookingLines.event, venue: schema.bookingLines.venue })
           .from(schema.bookingLines)
           .innerJoin(schema.items, eq(schema.items.id, schema.bookingLines.itemId))
           .where(inArray(schema.bookingLines.bookingId, ids))
@@ -182,8 +182,11 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const { partyId } = parse(z.object({ partyId: z.string().uuid().optional() }), req.query);
     const top = async (col: 'event' | 'venue') =>
       [...(await db.execute<{ v: string }>(dsql`
-        SELECT ${dsql.raw(col)} AS v FROM bookings
-        WHERE tenant_id = ${T(req)} AND ${dsql.raw(col)} <> ''
+        SELECT v FROM (
+          SELECT ${dsql.raw(col)} AS v, created_at FROM bookings WHERE tenant_id = ${T(req)}
+          UNION ALL
+          SELECT bl.${dsql.raw(col)}, b.created_at FROM booking_lines bl JOIN bookings b ON b.id = bl.booking_id WHERE b.tenant_id = ${T(req)}
+        ) x WHERE v <> '' AND position(', ' in v) = 0
         GROUP BY 1 ORDER BY count(*) DESC, max(created_at) DESC LIMIT 50`))].map((r) => r.v);
     const [last] = partyId
       ? await db
@@ -225,9 +228,10 @@ export default async function bookingRoutes(app: FastifyInstance) {
         partyId: body.partyId,
         fromDate: body.fromDate,
         toDate: body.toDate,
-        venue: body.venue,
-        event: body.event,
+        venue: body.venue || body.lines.find((l) => l.venue)?.venue || '',
+        event: body.event || [...new Set(body.lines.map((l) => l.event).filter(Boolean))].join(', ').slice(0, 120),
         status: body.status,
+        lumpSum: body.lumpSum,
         guests: body.guests,
         extraCharges: body.extraCharges,
         discount: body.discount,
@@ -250,7 +254,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
           await tx.insert(schema.payments).values({ tenantId, bookingId, partyId: body.partyId, payDate: todayIST(), amount: body.advance, mode: body.advanceMode, note: 'એડવાન્સ' });
       }
       await tx.insert(schema.bookingLines).values(
-        body.lines.map((l, i) => ({ bookingId: bookingId!, itemId: l.itemId, sortOrder: i, qty: l.qty, rate: l.rate, days: l.days, slot: l.slot, amount: Math.round(l.qty * l.rate * l.days * 100) / 100 })),
+        body.lines.map((l, i) => ({ bookingId: bookingId!, itemId: l.itemId, sortOrder: i, qty: l.qty, rate: l.rate, days: l.days, slot: l.slot, lineDate: l.date ?? null, event: l.event, venue: l.venue, amount: Math.round(l.qty * l.rate * l.days * 100) / 100 })),
       );
       return bookingId!;
     });
@@ -270,7 +274,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const { status, workStatus } = parse(z.object({ status: z.enum(['enquiry', 'confirmed', 'done', 'cancelled']).optional(), workStatus: z.enum(['', 'received', 'editing', 'delivered']).optional() }), req.body);
     const b = await loadBooking(T(req), idParam(req));
     if ((status === 'confirmed' || status === 'done') && b.status !== 'confirmed' && b.status !== 'done') {
-      const clashes = await findClashes(T(req), { ...b, lines: b.lines.map((l) => ({ itemId: l.itemId, qty: l.qty, slot: l.slot })) }, b.id);
+      const clashes = await findClashes(T(req), { ...b, lines: b.lines.map((l) => ({ itemId: l.itemId, qty: l.qty, slot: l.slot, date: l.lineDate })) }, b.id);
       if (clashes.length) throw new HttpError(409, `${clashes[0].name}: ${fmtDate(clashes[0].date)} — ખાલી નથી`, { clashes });
     }
     await db.update(schema.bookings).set({ ...(status ? { status } : {}), ...(workStatus !== undefined ? { workStatus } : {}), updatedAt: new Date() }).where(eq(schema.bookings.id, b.id));
@@ -345,7 +349,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const ids = rows.map((r) => r.id);
     const lines = ids.length
       ? await db
-          .select({ bookingId: schema.bookingLines.bookingId, itemId: schema.bookingLines.itemId, name: schema.items.name, color: schema.items.color, qty: schema.bookingLines.qty, slot: schema.bookingLines.slot })
+          .select({ bookingId: schema.bookingLines.bookingId, itemId: schema.bookingLines.itemId, name: schema.items.name, color: schema.items.color, qty: schema.bookingLines.qty, slot: schema.bookingLines.slot, date: schema.bookingLines.lineDate, event: schema.bookingLines.event, venue: schema.bookingLines.venue })
           .from(schema.bookingLines)
           .innerJoin(schema.items, eq(schema.items.id, schema.bookingLines.itemId))
           .where(inArray(schema.bookingLines.bookingId, ids))

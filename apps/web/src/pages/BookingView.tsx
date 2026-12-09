@@ -30,7 +30,7 @@ export default function BookingView() {
     booking_no: b.bookingNo,
     from: fmtDate(b.fromDate),
     to: fmtDate(b.toDate),
-    items: (b.lines ?? []).map((l) => `• ${l.itemName}${l.slot ? ` (${l.slot})` : ''} × ${l.qty}`).join('\n'),
+    items: (b.lines ?? []).map((l) => `• ${l.lineDate ? `${fmtDate(l.lineDate)} ` : ''}${l.event ? `${l.event} – ` : ''}${l.itemName}${l.slot ? ` (${l.slot})` : ''}${l.qty > 1 ? ` × ${l.qty}` : ''}${l.venue ? ` @ ${l.venue}` : ''}`).join('\n'),
     amount: money(b.total),
     paid: money(b.paid),
     balance: money(b.balance),
@@ -56,22 +56,31 @@ export default function BookingView() {
       <div className="card">
         {(b.lines ?? []).map((l) => (
           <div key={l.id} className="flex justify-between border-b border-line px-4 py-2.5 text-sm">
-            <div>
+            <div className="min-w-0">
+              {(l.lineDate || l.event) && <div className="text-xs font-semibold text-brand-800">{l.lineDate && fmtDate(l.lineDate)}{l.event && ` · ${l.event}`}</div>}
               <div className="font-semibold">{l.itemName}{l.slot && ` (${l.slot})`}</div>
-              <div className="text-xs text-slate-500">{l.qty} × {money(l.rate)} / {UNIT_LABEL[l.unit ?? 'day']}{l.days > 1 && ` × ${l.days}`}</div>
+              {l.venue && <div className="truncate text-xs text-slate-500">{l.venue}</div>}
+              {l.rate > 0 && <div className="text-xs text-slate-500">{l.qty} × {money(l.rate)} / {UNIT_LABEL[l.unit ?? 'day']}{l.days > 1 && ` × ${l.days}`}</div>}
             </div>
-            <Money v={l.amount} className="font-semibold" />
+            {l.rate > 0 && <Money v={l.amount} className="font-semibold" />}
           </div>
         ))}
         <div className="space-y-1 px-4 py-3 text-sm">
           {b.extraCharges > 0 && <div className="flex justify-between"><span className="text-slate-500">બીજા ચાર્જ</span><Money v={b.extraCharges} /></div>}
           {b.discount > 0 && <div className="flex justify-between"><span className="text-slate-500">ડિસ્કાઉન્ટ</span><span>− {money(b.discount)}</span></div>}
-          <div className="flex justify-between text-base font-bold"><span>કુલ</span><Money v={b.total} /></div>
+          <div className="flex justify-between text-base font-bold"><span>કુલ{b.lumpSum && ' (Lumpsum)'}</span><Money v={b.total} /></div>
           <div className="flex justify-between text-[#0E700E]"><span>મળ્યા</span><Money v={b.paid} /></div>
           <div className="flex justify-between font-bold text-[#B10E1C]"><span>બાકી</span><Money v={b.balance} /></div>
           {b.deposit > 0 && <div className="flex justify-between text-slate-500"><span>ડિપોઝિટ (પાછી આપવાની)</span><Money v={b.deposit} /></div>}
         </div>
       </div>
+
+      {b.notes && (
+        <div className="card p-4 text-sm">
+          <div className="mb-1 text-xs font-semibold text-slate-500">Remark</div>
+          <div className="whitespace-pre-line">{b.notes}</div>
+        </div>
+      )}
 
       {b.deliveryDate && allow('write') && b.status !== 'cancelled' && (
         <div className="card p-3">

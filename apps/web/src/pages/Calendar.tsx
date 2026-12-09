@@ -19,7 +19,7 @@ interface CalBooking {
   venue: string;
   event: string;
   total: number;
-  items: { itemId: string; name: string; color: string; qty: number; slot: string }[];
+  items: { itemId: string; name: string; color: string; qty: number; slot: string; date?: string | null; event?: string; venue?: string }[];
 }
 interface Cal {
   from: string;
@@ -59,7 +59,8 @@ export default function Calendar() {
   const off = new Set((d?.offDays ?? []).map((o) => o.date));
   const needle = s.trim().toLowerCase();
   const match = (b: CalBooking) => !needle || `${b.partyName} ${b.no} ${b.venue} ${b.event} ${b.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(needle);
-  const onDay = (date: string) => (d?.bookings ?? []).filter((b) => match(b) && (b.deliveryDate ? b.deliveryDate === date : b.fromDate <= date && b.toDate >= date));
+  /** A booking shows on a day if a line is dated that day (or, for undated lines, the day is in its range). */
+  const onDay = (date: string) => (d?.bookings ?? []).filter((b) => match(b) && (b.deliveryDate ? b.deliveryDate === date : b.items.some((i) => (i.date ? i.date === date : b.fromDate <= date && b.toDate >= date))));
   const cells = useMemo(() => {
     if (!d) return [] as (string | null)[];
     if (view === 'week') return dateRange(d.from, d.to);

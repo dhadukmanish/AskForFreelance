@@ -45,13 +45,17 @@ export const bookingLineSchema = z.object({
   rate: z.coerce.number().min(0).default(0),
   days: z.coerce.number().int().min(1).max(366).default(1),
   slot: optStr(30),
+  /** The day this line is for (wedding: 22 = garba, 25 = reception). Empty = whole booking range. */
+  date: isoDate.optional().nullable(),
+  event: optStr(120),
+  venue: optStr(200),
 });
 export const BOOKING_STATUSES = ['enquiry', 'confirmed', 'done', 'cancelled'] as const;
 export const bookingSchema = z
   .object({
     partyId: z.string().uuid({ message: 'Select a party' }),
-    fromDate: isoDate,
-    toDate: isoDate,
+    fromDate: isoDate.optional(),
+    toDate: isoDate.optional(),
     venue: optStr(200),
     event: optStr(120),
     status: z.enum(BOOKING_STATUSES).default('confirmed'),
@@ -66,7 +70,16 @@ export const bookingSchema = z
     /** optional advance received with the booking */
     advance: z.coerce.number().min(0).default(0),
     advanceMode: z.enum(['cash', 'upi', 'bank', 'cheque']).default('cash'),
+    /** true = the person typed one total (lumpTotal) instead of adding the line rates. */
+    lumpSum: z.boolean().default(false),
+    lumpTotal: z.coerce.number().min(0).default(0),
   })
+  // Booking range = first..last line date when lines carry dates.
+  .transform((b) => {
+    const ds = b.lines.map((l) => l.date).filter((d): d is string => !!d).sort();
+    return { ...b, fromDate: ds[0] ?? b.fromDate ?? '', toDate: ds[ds.length - 1] ?? b.toDate ?? b.fromDate ?? '' };
+  })
+  .refine((b) => !!b.fromDate, { message: 'Select a date', path: ['fromDate'] })
   .refine((b) => b.toDate >= b.fromDate, { message: 'To date is before from date', path: ['toDate'] });
 export type BookingInput = z.infer<typeof bookingSchema>;
 
@@ -81,7 +94,8 @@ export const paymentSchema = z.object({
 export type PaymentInput = z.infer<typeof paymentSchema>;
 
 /** Booking total from its lines — same on server and in the form. */
-export function bookingTotal(b: { lines: { qty: number; rate: number; days: number }[]; extraCharges?: number; discount?: number }) {
+export function bookingTotal(b: { lines: { qty: number; rate: number; days: number }[]; extraCharges?: number; discount?: number; lumpSum?: boolean; lumpTotal?: number }) {
+  if (b.lumpSum) return Math.round((Number(b.lumpTotal) || 0) * 100) / 100;
   const sub = b.lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.rate) || 0) * (Number(l.days) || 0), 0);
   return Math.round((sub + (Number(b.extraCharges) || 0) - (Number(b.discount) || 0)) * 100) / 100;
 }

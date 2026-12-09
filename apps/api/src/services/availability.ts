@@ -30,8 +30,11 @@ export async function usage(tenantId: string, from: string, to: string, itemIds:
     SELECT d::date::text AS date, bl.item_id, bl.slot, sum(bl.qty)::int AS used
     FROM bookings b
     JOIN booking_lines bl ON bl.booking_id = b.id
-    CROSS JOIN LATERAL generate_series(greatest(b.from_date, ${from}::date), least(b.to_date, ${to}::date), interval '1 day') d
+    CROSS JOIN LATERAL generate_series(
+      coalesce(bl.line_date, greatest(b.from_date, ${from}::date)),
+      coalesce(bl.line_date, least(b.to_date, ${to}::date)), interval '1 day') d
     WHERE b.tenant_id = ${tenantId} AND ${HOLDING} AND bl.item_id IN (${ids})
+      AND d::date BETWEEN ${from}::date AND ${to}::date
       AND b.from_date <= ${to}::date AND b.to_date >= ${from}::date
       ${excludeBookingId ? dsql`AND b.id <> ${excludeBookingId}` : dsql``}
     GROUP BY 1, 2, 3`);
@@ -105,7 +108,7 @@ export interface Clash { itemId: string; name: string; date: string; slot?: stri
 /** Lines that do not fit. Empty = OK. Enquiries are never checked. */
 export async function findClashes(
   tenantId: string,
-  b: { fromDate: string; toDate: string; deliveryDate?: string | null; lines: { itemId: string; qty: number; slot?: string }[] },
+  b: { fromDate: string; toDate: string; deliveryDate?: string | null; lines: { itemId: string; qty: number; slot?: string; date?: string | null }[] },
   excludeBookingId: string | null,
   tx: Tx | typeof db = db,
 ): Promise<Clash[]> {
@@ -118,7 +121,7 @@ export async function findClashes(
   for (const id of itemIds) {
     const item = byId.get(id);
     if (!item) continue;
-    const lines = b.lines.filter((l) => l.itemId === id);
+    const allLines = b.lines.filter((l) => l.itemId === id);
     if (item.kind === 'project') {
       if (b.deliveryDate && isOff(off, b.deliveryDate, id)) {
         out.push({ itemId: id, name: item.name, date: b.deliveryDate, free: 0, need: 1, off: true });
@@ -132,6 +135,9 @@ export async function findClashes(
       continue;
     }
     for (const date of dateRange(b.fromDate, b.toDate)) {
+      // A dated line only needs its own day.
+      const lines = allLines.filter((l) => !l.date || l.date === date);
+      if (!lines.length) continue;
       if (isOff(off, date, id)) {
         out.push({ itemId: id, name: item.name, date, free: 0, need: lines.reduce((a, l) => a + l.qty, 0), off: true });
         continue;
