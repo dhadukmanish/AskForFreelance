@@ -19,6 +19,7 @@ interface CalBooking {
   venue: string;
   event: string;
   total: number;
+  color?: string;
   items: { itemId: string; name: string; color: string; qty: number; slot: string; date?: string | null; event?: string; venue?: string }[];
 }
 interface Cal {
@@ -89,7 +90,7 @@ export default function Calendar() {
   const newAt = (date: string) => nav(`/bookings/new${qs({ date, item: itemId })}`);
 
   const chip = (b: CalBooking, date: string) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'italic opacity-70')} style={tint(b.items[0]?.color)} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
+    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'italic opacity-70')} style={tint(b.color || b.items[0]?.color)} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
       <span className="font-semibold">{b.partyName}</span>
       {view === 'week' && <span className="block truncate text-slate-600">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</span>}
       {view === 'month' && b.fromDate !== b.toDate && date === b.fromDate && <span className="text-slate-500"> →{fmtDate(b.toDate).slice(0, 5)}</span>}
@@ -109,7 +110,7 @@ export default function Calendar() {
       {onDay(sel).length ? (
         onDay(sel).map((b) => (
           <Link key={b.id} to={`/bookings/${b.id}`} className="flex gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-slate-50">
-            <span className="w-1 shrink-0 rounded" style={{ background: b.items[0]?.color ?? '#5B5FC7' }} />
+            <span className="w-1 shrink-0 rounded" style={{ background: b.color || b.items[0]?.color || '#5B5FC7' }} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-semibold">{b.partyName}</div>
               <div className="truncate text-xs text-slate-500">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</div>
@@ -246,7 +247,7 @@ export default function Calendar() {
             <div className="border-b border-line px-4 py-2.5 text-sm font-bold">આવનારા બુકિંગ</div>
             {(upcoming.data ?? []).slice(0, 8).map((b) => (
               <Link key={b.id} to={`/bookings/${b.id}`} className="block px-3 py-1.5 hover:bg-slate-50">
-                <div className="rounded px-2 py-1.5" style={tint(b.items?.[0]?.color)}>
+                <div className="rounded px-2 py-1.5" style={tint(b.color || b.items?.[0]?.color)}>
                   <div className="truncate text-sm font-semibold">{b.partyName}</div>
                   <div className="truncate text-[11px] text-slate-600">{fmtDate(b.fromDate)}{b.toDate !== b.fromDate && ` – ${fmtDate(b.toDate)}`}{b.venue && ` · ${b.venue}`}</div>
                 </div>

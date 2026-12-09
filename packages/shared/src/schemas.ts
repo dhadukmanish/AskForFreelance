@@ -72,6 +72,7 @@ export const bookingSchema = z
     advanceMode: z.enum(['cash', 'upi', 'bank', 'cheque']).default('cash'),
     /** true = the person typed one total (lumpTotal) instead of adding the line rates. */
     lumpSum: z.boolean().default(false),
+    color: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).default(''),
     lumpTotal: z.coerce.number().min(0).default(0),
   })
   // Booking range = first..last line date when lines carry dates.

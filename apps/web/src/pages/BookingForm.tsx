@@ -14,6 +14,8 @@ interface Clash { itemId: string; name: string; date: string; slot?: string; fre
 /** One row = one day's work: date + event + venue + service + rate. A wedding is several rows. */
 interface Row { key: number; date: string; event: string; venue: string; itemId: string; qty: number; rate: number; slot: string }
 let k = 0;
+/** Calendar colours a booking can take (text on them stays dark: they are drawn as a light tint). */
+const COLORS = ['#5B5FC7', '#0F6CBD', '#038387', '#0B6A0B', '#986F0B', '#BC4B09', '#C50F1F', '#B4235A', '#8764B8', '#616161'];
 const newRow = (p: Partial<Row> = {}): Row => ({ key: ++k, date: todayIST(), event: '', venue: '', itemId: '', qty: 1, rate: 0, slot: '', ...p });
 
 export default function BookingForm() {
@@ -33,6 +35,7 @@ export default function BookingForm() {
   const [advance, setAdvance] = useState(0);
   const [advanceMode, setAdvanceMode] = useState('cash');
   const [notes, setNotes] = useState('');
+  const [color, setColor] = useState('');
   const [newParty, setNewParty] = useState<string | null>(null);
   const [clashes, setClashes] = useState<Clash[]>([]);
   const [busy, setBusy] = useState(false);
@@ -48,6 +51,7 @@ export default function BookingForm() {
     setExtra(b.extraCharges);
     setDiscount(b.discount);
     setNotes(b.notes);
+    setColor(b.color ?? '');
   }, [existing.data]);
 
   const itemById = useMemo(() => new Map((items.data ?? []).map((i) => [i.id, i])), [items.data]);
@@ -89,13 +93,15 @@ export default function BookingForm() {
 
   const sugg = useQuery({
     queryKey: ['booking-suggest', partyId],
-    queryFn: () => api.get<{ events: string[]; venues: string[]; last: { event: string; venue: string } | null }>(`/api/bookings/suggest${qs({ partyId: partyId || undefined })}`),
+    queryFn: () => api.get<{ events: string[]; venues: string[]; last: { event: string; venue: string; color: string } | null }>(`/api/bookings/suggest${qs({ partyId: partyId || undefined })}`),
   });
   // New booking: party chosen → its last venue in empty rows.
   useEffect(() => {
     const lastV = sugg.data?.last;
     if (id || !lastV) return;
     setRows((rs) => rs.map((r) => ({ ...r, venue: r.venue || lastV.venue })));
+    // Same party → same calendar colour as last time.
+    if (lastV.color) setColor((c) => c || lastV.color);
   }, [sugg.data?.last, id]);
 
   const party = parties.data?.find((p) => p.id === partyId);
@@ -113,6 +119,7 @@ export default function BookingForm() {
         lumpSum,
         lumpTotal,
         notes,
+        color,
         deliveryDate: hasProject ? deliveryDate : null,
         advance,
         advanceMode,
@@ -154,6 +161,19 @@ export default function BookingForm() {
           </button>
           </div>
         </Field>
+        <div className="mt-3">
+          <div className="mb-1 text-xs font-semibold text-slate-600">કેલેન્ડરમાં રંગ</div>
+          <div role="radiogroup" aria-label="કેલેન્ડરમાં રંગ" className="flex flex-wrap items-center gap-2">
+            {COLORS.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} onClick={() => setColor(c)}
+                className={cx('h-9 w-9 rounded-full ring-offset-2 transition', color === c ? 'ring-2 ring-slate-900' : 'hover:scale-110')} style={{ background: c }} />
+            ))}
+            <button type="button" role="radio" aria-checked={!color} onClick={() => setColor('')}
+              className={cx('h-9 rounded-full px-3 text-xs font-semibold', !color ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-300')}>
+              સર્વિસ પ્રમાણે
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* date-wise rows */}

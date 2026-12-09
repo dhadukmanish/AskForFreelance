@@ -190,7 +190,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
         GROUP BY 1 ORDER BY count(*) DESC, max(created_at) DESC LIMIT 50`))].map((r) => r.v);
     const [last] = partyId
       ? await db
-          .select({ event: schema.bookings.event, venue: schema.bookings.venue })
+          .select({ event: schema.bookings.event, venue: schema.bookings.venue, color: schema.bookings.color })
           .from(schema.bookings)
           .where(and(eq(schema.bookings.tenantId, T(req)), eq(schema.bookings.partyId, partyId)))
           .orderBy(desc(schema.bookings.createdAt))
@@ -232,6 +232,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
         event: body.event || [...new Set(body.lines.map((l) => l.event).filter(Boolean))].join(', ').slice(0, 120),
         status: body.status,
         lumpSum: body.lumpSum,
+        color: body.color,
         guests: body.guests,
         extraCharges: body.extraCharges,
         discount: body.discount,
@@ -333,7 +334,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const item = itemId ? items.find((i) => i.id === itemId) : undefined;
     const days = item && item.kind !== 'project' ? await availability(T(req), item, from, to) : [];
     const rows = await db
-      .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, status: schema.bookings.status, deliveryDate: schema.bookings.deliveryDate, partyName: schema.parties.name, venue: schema.bookings.venue, event: schema.bookings.event, total: schema.bookings.total })
+      .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, status: schema.bookings.status, deliveryDate: schema.bookings.deliveryDate, partyName: schema.parties.name, venue: schema.bookings.venue, event: schema.bookings.event, color: schema.bookings.color, total: schema.bookings.total })
       .from(schema.bookings)
       .innerJoin(schema.parties, eq(schema.parties.id, schema.bookings.partyId))
       .where(

@@ -48,6 +48,7 @@ export interface Booking {
   extraCharges: number;
   discount: number;
   lumpSum?: boolean;
+  color?: string;
   deposit: number;
   deliveryDate: string | null;
   workStatus: '' | 'received' | 'editing' | 'delivered';

@@ -15,6 +15,13 @@
       "when": 1796814424340,
       "tag": "0001_kind_lockheed",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796815987645,
+      "tag": "0002_eager_silver_samurai",
+      "breakpoints": true
     }
   ]
 }

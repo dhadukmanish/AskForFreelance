@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ADD COLUMN "color" text DEFAULT '' NOT NULL;

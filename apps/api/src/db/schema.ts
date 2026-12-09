@@ -138,6 +138,8 @@ export const bookings = pgTable(
     discount: amount('discount'),
     /** total typed by hand (lump sum) instead of the sum of the lines */
     lumpSum: boolean('lump_sum').notNull().default(false),
+    /** calendar colour picked at booking time ('' = item colour) */
+    color: text('color').notNull().default(''),
     total: amount('total'),
     /** refundable, not income */
     deposit: amount('deposit'),
