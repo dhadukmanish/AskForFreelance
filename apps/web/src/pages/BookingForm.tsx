@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, Copy, Trash2 } from 'lucide-react';
+import { CalendarPlus, Copy, Plus, Trash2 } from 'lucide-react';
 import { addDays, bookingTotal, fmtDate, todayIST } from '@aff/shared';
 import { api, errText, qs } from '@/lib/api';
 import { toast } from '@/lib/store';
@@ -134,6 +134,8 @@ export default function BookingForm() {
     <div className="mx-auto max-w-2xl space-y-3 pb-24">
       <div className="card p-4">
         <Field label="પાર્ટી / કંપની" required>
+          <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
           <Combo<Party>
             items={parties.data ?? []}
             value={party?.name ?? ''}
@@ -145,6 +147,12 @@ export default function BookingForm() {
             createLabel="+ નવી પાર્ટી"
             placeholder="નામ કે મોબાઇલ લખો"
           />
+          </div>
+          <button type="button" onClick={() => setNewParty('')} aria-label="નવી પાર્ટી ઉમેરો" title="નવી પાર્ટી ઉમેરો"
+            className="flex w-10 shrink-0 items-center justify-center self-stretch rounded bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800">
+            <Plus className="h-5 w-5" />
+          </button>
+          </div>
         </Field>
       </div>
 
