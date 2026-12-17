@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, Plus } from 'lucide-react';
 import { fmtDate, todayIST } from '@aff/shared';
 import { api, qs } from '@/lib/api';
-import { STATUS_LABEL, WORK_LABEL, type Booking } from '@/lib/hooks';
+import { STATUS_LABEL, WORK_LABEL, partyColor, type Booking } from '@/lib/hooks';
 import { Empty, Loading, Money, PageHeader, SearchBox, Tabs, cx } from '@/components/ui';
 
 type View = 'upcoming' | 'enquiry' | 'due' | 'past' | 'cancelled';
@@ -41,7 +41,7 @@ export default function Bookings() {
             rows.map((b) => (
               <Link key={b.id} to={`/bookings/${b.id}`} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 hover:bg-slate-50">
                 <div className="flex w-1.5 shrink-0 flex-col gap-0.5 self-stretch">
-                  {b.color ? <span className="flex-1 rounded" style={{ background: b.color }} /> : (b.items ?? []).slice(0, 3).map((i) => <span key={i.itemId + i.slot} className="flex-1 rounded" style={{ background: i.color }} />)}
+                  <span className="flex-1 rounded" style={{ background: partyColor(b.partyColor) }} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{b.partyName}</div>

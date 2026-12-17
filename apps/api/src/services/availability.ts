@@ -71,18 +71,22 @@ export async function projectLoad(tenantId: string, itemId: string, from: string
 export interface DayAvail { date: string; free: number; off?: boolean; slots?: { name: string; free: number }[] }
 
 /** Free qty per date for one item (day / slot kinds). */
+/** Half-day parts an item can be booked in. Day items: Morning / Evening (full day = both). Slot items: their own slots. */
+export const DAY_SLOTS = ['Morning', 'Evening'];
+export const slotNames = (item: Item) => (item.kind === 'slot' ? ((item.slots as { name: string }[]) ?? []).map((s) => s.name) : item.kind === 'day' ? DAY_SLOTS : []);
+
 export async function availability(tenantId: string, item: Item, from: string, to: string): Promise<DayAvail[]> {
   const use = await usage(tenantId, from, to, [item.id]);
   const off = await getOffDays(tenantId);
-  const slots = (item.slots as { name: string }[]) ?? [];
+  const names = slotNames(item);
   return dateRange(from, to).map((date) => {
-    if (isOff(off, date, item.id)) return { date, free: 0, off: true, ...(item.kind === 'slot' ? { slots: slots.map((s) => ({ name: s.name, free: 0 })) } : {}) };
+    if (isOff(off, date, item.id)) return { date, free: 0, off: true, ...(names.length ? { slots: names.map((name) => ({ name, free: 0 })) } : {}) };
     const today = use.filter((u) => u.date === date);
-    if (item.kind === 'slot' && slots.length) {
-      // A whole-day booking (slot '') takes every slot.
+    if (names.length) {
+      // A full-day booking (slot '') takes every slot; a slot booking leaves the others open.
       const whole = today.filter((u) => !u.slot).reduce((s, u) => s + u.used, 0);
-      const s = slots.map((sl) => ({ name: sl.name, free: Math.max(0, item.stockQty - whole - today.filter((u) => u.slot === sl.name).reduce((a, u) => a + u.used, 0)) }));
-      return { date, free: Math.min(...s.map((x) => x.free)), slots: s };
+      const sl = names.map((name) => ({ name, free: Math.max(0, item.stockQty - whole - today.filter((u) => u.slot === name).reduce((a, u) => a + u.used, 0)) }));
+      return { date, free: Math.min(...sl.map((x) => x.free)), slots: sl };
     }
     return { date, free: Math.max(0, item.stockQty - today.reduce((s, u) => s + u.used, 0)) };
   });
@@ -143,17 +147,24 @@ export async function findClashes(
         continue;
       }
       const today = use.filter((u) => u.itemId === id && u.date === date);
-      if (item.kind === 'slot') {
-        const whole = today.filter((u) => !u.slot).reduce((a, u) => a + u.used, 0);
-        for (const l of lines) {
-          const taken = l.slot ? whole + today.filter((u) => u.slot === l.slot).reduce((a, u) => a + u.used, 0) : today.reduce((a, u) => a + u.used, 0);
-          const need = lines.filter((x) => x.slot === l.slot).reduce((a, x) => a + x.qty, 0);
-          if (taken + need > item.stockQty) out.push({ itemId: id, name: item.name, date, slot: l.slot, free: Math.max(0, item.stockQty - taken), need });
-        }
-      } else {
+      const names = slotNames(item);
+      const useOf = (sl: string) => today.filter((u) => u.slot === sl).reduce((a, u) => a + u.used, 0);
+      const whole = useOf('');
+      const needWhole = lines.filter((l) => !l.slot).reduce((a, l) => a + l.qty, 0);
+      const parts = [...new Set([...names, ...lines.map((l) => l.slot ?? ''), ...today.map((u) => u.slot)].filter(Boolean))] as string[];
+      if (!parts.length) {
         const need = lines.reduce((a, l) => a + l.qty, 0);
         const taken = today.reduce((a, u) => a + u.used, 0);
         if (taken + need > item.stockQty) out.push({ itemId: id, name: item.name, date, free: Math.max(0, item.stockQty - taken), need });
+        continue;
+      }
+      // Every part must hold: full day (whole + needWhole) + that part's own bookings.
+      const maxPart = Math.max(...parts.map(useOf));
+      for (const part of parts) {
+        const needPart = lines.filter((l) => l.slot === part).reduce((a, l) => a + l.qty, 0);
+        if (whole + useOf(part) + needWhole + needPart <= item.stockQty) continue;
+        if (needPart) out.push({ itemId: id, name: item.name, date, slot: part, free: Math.max(0, item.stockQty - whole - useOf(part) - needWhole), need: needPart });
+        if (needWhole) out.push({ itemId: id, name: item.name, date, slot: '', free: Math.max(0, item.stockQty - whole - maxPart), need: needWhole });
       }
     }
   }

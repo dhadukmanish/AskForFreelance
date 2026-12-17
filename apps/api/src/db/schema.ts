@@ -91,6 +91,8 @@ export const parties = pgTable(
     city: text('city').notNull().default(''),
     gstin: text('gstin').notNull().default(''),
     notes: text('notes').notNull().default(''),
+    /** calendar colour ('' = default) */
+    color: text('color').notNull().default(''),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: createdAt(),
   },

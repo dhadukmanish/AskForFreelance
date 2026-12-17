@@ -17,6 +17,8 @@ export const partySchema = z.object({
   city: optStr(80),
   gstin: optStr(15).transform((v) => v.toUpperCase()),
   notes: optStr(500),
+  /** calendar colour of this party's bookings ('' = default) */
+  color: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).optional().default(''),
   isActive: z.boolean().optional().default(true),
 });
 export type PartyInput = z.infer<typeof partySchema>;
@@ -121,6 +123,13 @@ export const companySchema = z.object({
   branch: optStr(100),
   upiId: optStr(80),
   terms: optStr(2000),
+  /** WhatsApp message profile */
+  ownerName: optStr(100),
+  workCategory: optStr(120),
+  tagline: optStr(120),
+  msgIcon: optStr(8),
+  equipmentTitle: optStr(80),
+  equipment: optStr(1500),
 });
 export type CompanyInput = z.infer<typeof companySchema>;
 

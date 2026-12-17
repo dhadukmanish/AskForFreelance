@@ -5,7 +5,7 @@ import { IndianRupee, Trash2 } from 'lucide-react';
 import { addDays, fmtDate, todayIST } from '@aff/shared';
 import { api, qs, useSave } from '@/lib/api';
 import { MODE_LABEL, useCan, type Payment } from '@/lib/hooks';
-import { Confirm, Empty, Loading, Money, PageHeader } from '@/components/ui';
+import { Confirm, Empty, Loading, Money, PageHeader, SearchBox } from '@/components/ui';
 import { DateInput } from '@/components/DateInput';
 
 export default function Payments() {
@@ -13,19 +13,23 @@ export default function Payments() {
   const [from, setFrom] = useState(addDays(todayIST(), -30));
   const [to, setTo] = useState(todayIST());
   const [del, setDel] = useState<Payment | null>(null);
+  const [s, setS] = useState('');
   const q = useQuery({ queryKey: ['payments', from, to], queryFn: () => api.get<Payment[]>(`/api/payments${qs({ from, to })}`) });
   const remove = useSave({ invalidate: ['payments', 'parties', 'dashboard', 'ledger', 'booking'], success: 'કાઢી નાખ્યું', onSuccess: () => setDel(null) });
-  const total = (q.data ?? []).reduce((a, p) => a + p.amount, 0);
+  const needle = s.trim().toLowerCase();
+  const rows = (q.data ?? []).filter((p) => !needle || `${p.partyName} ${p.bookingNo ?? ''} ${p.note}`.toLowerCase().includes(needle));
+  const total = rows.reduce((a, p) => a + p.amount, 0);
   return (
     <div>
       <PageHeader title="પેમેન્ટ" subtitle={<>કુલ મળ્યા <Money v={total} className="font-semibold text-[#0E700E]" /></>} />
+      <SearchBox value={s} onChange={setS} placeholder="પાર્ટીનું નામ શોધો…" className="mb-2" />
       <div className="mb-3 grid grid-cols-2 gap-2">
         <DateInput value={from} onChange={setFrom} />
         <DateInput value={to} min={from} onChange={setTo} />
       </div>
       {q.isLoading ? <Loading /> : (
         <div className="card">
-          {q.data?.length ? q.data.map((p) => (
+          {rows.length ? rows.map((p) => (
             <div key={p.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
               <div className="w-20 shrink-0 text-xs text-slate-500">{fmtDate(p.payDate)}</div>
               <Link to={`/parties/${p.partyId}`} className="min-w-0 flex-1">

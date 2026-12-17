@@ -22,6 +22,13 @@
       "when": 1796815987645,
       "tag": "0002_eager_silver_samurai",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797499533232,
+      "tag": "0003_nebulous_mandarin",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ export interface Party {
   city: string;
   gstin: string;
   notes: string;
+  color?: string;
   isActive: boolean;
   billed?: number;
   paid?: number;
@@ -59,6 +60,7 @@ export interface Booking {
   party?: Party;
   partyName?: string;
   partyMobile?: string;
+  partyColor?: string;
   lines?: BookingLine[];
   items?: { itemId: string; name: string; qty: number; slot: string; color: string; date?: string | null; event?: string; venue?: string }[];
   payments?: Payment[];
@@ -79,6 +81,12 @@ export const UNIT_LABEL: Record<string, string> = { day: 'દિવસ', hour: '
 export const STATUS_LABEL: Record<string, string> = { enquiry: 'પૂછપરછ', confirmed: 'કન્ફર્મ', done: 'પૂરું', cancelled: 'રદ' };
 export const MODE_LABEL: Record<string, string> = { cash: 'રોકડ', upi: 'UPI', bank: 'બેંક', cheque: 'ચેક' };
 export const WORK_LABEL: Record<string, string> = { received: 'મળ્યું', editing: 'ચાલુ', delivered: 'આપ્યું' };
+
+/** Calendar colours a party can take (drawn as a light tint, so text stays dark). */
+export const PARTY_COLORS = ['#5B5FC7', '#0F6CBD', '#038387', '#0B6A0B', '#986F0B', '#BC4B09', '#C50F1F', '#B4235A', '#8764B8', '#616161'];
+/** Colour of a party with none chosen. */
+export const DEFAULT_PARTY_COLOR = '#7F85F5';
+export const partyColor = (c?: string | null) => c || DEFAULT_PARTY_COLOR;
 
 /** wa.me link (free, opens WhatsApp with the text ready). */
 export function waLink(mobile: string, text: string) {

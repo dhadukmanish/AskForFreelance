@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   Building2,
   CalendarDays,
   ChevronDown,
@@ -42,6 +43,7 @@ export const TENANT_NAV: { section: string; items: NavItem[] }[] = [
       { to: '/bookings', label: 'Bookings', icon: <ClipboardList className="h-4 w-4" /> },
       { to: '/share', label: 'Share free dates', icon: <Send className="h-4 w-4" /> },
       { to: '/payments', label: 'Payments', icon: <IndianRupee className="h-4 w-4" />, perm: 'money' },
+      { to: '/reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" />, perm: 'money' },
     ],
   },
   {
@@ -185,6 +187,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/bookings/, 'Bookings'],
   [/^\/share/, 'Share free dates'],
   [/^\/payments/, 'Payments'],
+  [/^\/reports/, 'Reports'],
   [/^\/parties\/./, 'Party Ledger'],
   [/^\/parties/, 'Parties'],
   [/^\/items/, 'Items / Services'],

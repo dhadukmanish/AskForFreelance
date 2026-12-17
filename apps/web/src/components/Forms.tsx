@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { todayIST } from '@aff/shared';
 import { useSave } from '@/lib/api';
 import type { Party } from '@/lib/hooks';
-import { MODE_LABEL } from '@/lib/hooks';
-import { Field, Modal } from './ui';
+import { DEFAULT_PARTY_COLOR, MODE_LABEL, PARTY_COLORS } from '@/lib/hooks';
+import { Field, Modal, cx } from './ui';
 import { DateInput } from './DateInput';
 
-const emptyParty = { name: '', company: '', mobile: '', whatsapp: '', city: '', gstin: '', notes: '', isActive: true };
+const emptyParty = { name: '', company: '', mobile: '', whatsapp: '', city: '', gstin: '', notes: '', color: '', isActive: true };
 
 /** Add / edit a party. onSaved gets the saved row (used by the booking form to select it). */
 export function PartyModal({ open, value, onClose, onSaved }: { open: boolean; value?: Partial<Party> | null; onClose: () => void; onSaved?: (p: Party) => void }) {
@@ -45,6 +45,18 @@ export function PartyModal({ open, value, onClose, onSaved }: { open: boolean; v
         </Field>
         <Field label="નોંધ" className="sm:col-span-2">
           <input className="input" value={f.notes} onChange={(e) => set('notes', e.target.value)} />
+        </Field>
+        <Field label="કેલેન્ડરમાં આ પાર્ટીનો રંગ" className="sm:col-span-2">
+          <div role="radiogroup" aria-label="પાર્ટીનો રંગ" className="flex flex-wrap items-center gap-2">
+            {PARTY_COLORS.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={f.color === c} aria-label={c} onClick={() => set('color', c)}
+                className={cx('h-9 w-9 rounded-full ring-offset-2 transition', f.color === c ? 'ring-2 ring-slate-900' : 'hover:scale-110')} style={{ background: c }} />
+            ))}
+            <button type="button" role="radio" aria-checked={!f.color} onClick={() => set('color', '')}
+              className={cx('flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold', !f.color ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-300')}>
+              <span className="h-3 w-3 rounded-full" style={{ background: DEFAULT_PARTY_COLOR }} /> Default
+            </button>
+          </div>
         </Field>
       </div>
     </Modal>

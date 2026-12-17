@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { MessageCircle, Plus, Users } from 'lucide-react';
-import { DEFAULT_WA_TEMPLATES, fillTemplate, fmtDate, money } from '@aff/shared';
+import { Landmark, MessageCircle, Plus, QrCode, Users } from 'lucide-react';
+import { bankMessage, fmtDate, money, pendingMessage } from '@aff/shared';
 import { api } from '@/lib/api';
-import { MODE_LABEL, useCan, useCompany, useParties, waLink, type Party } from '@/lib/hooks';
+import { MODE_LABEL, partyColor, useCan, useCompany, useParties, waLink, type Party } from '@/lib/hooks';
 import { Empty, Loading, Money, PageHeader, SearchBox, cx } from '@/components/ui';
 import { PartyModal, PaymentModal } from '@/components/Forms';
+import { UpiQrModal } from '@/components/UpiQr';
 
 export default function Parties() {
   const q = useParties();
@@ -28,6 +29,7 @@ export default function Parties() {
         {rows.length ? (
           rows.map((p) => (
             <Link key={p.id} to={`/parties/${p.id}`} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 hover:bg-slate-50">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: partyColor(p.color) }} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">{p.name}</div>
                 <div className="truncate text-xs text-slate-500">{[p.company, p.mobile, p.city].filter(Boolean).join(' · ')}</div>
@@ -62,9 +64,11 @@ export function PartyLedger() {
   const q = useQuery({ queryKey: ['ledger', id], queryFn: () => api.get<Ledger>(`/api/parties/${id}/ledger`) });
   const [pay, setPay] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [qr, setQr] = useState(false);
   if (q.isLoading || !q.data) return <Loading />;
   const { party: p, ledger } = q.data;
-  const reminder = fillTemplate(DEFAULT_WA_TEMPLATES.reminder, { party: p.name, balance: money(q.data.balance), booking_no: ledger.filter((l) => l.type === 'booking').at(-1)?.ref ?? '', from: fmtDate(ledger.filter((l) => l.type === 'booking').at(-1)?.date), company: company.data?.name ?? '' });
+  const reminder = pendingMessage(company.data ?? {}, p.name, q.data.balance);
+  const to = p.whatsapp || p.mobile;
 
   return (
     <div className="space-y-3">
@@ -84,8 +88,12 @@ export function PartyLedger() {
       </div>
       <div className="grid grid-cols-2 gap-2">
         {allow('write') && <button className="btn-primary py-2.5" onClick={() => setPay(true)}><Plus className="h-4 w-4" /> પેમેન્ટ મળ્યું</button>}
-        <a className={cx('btn-wa py-2.5', !(p.whatsapp || p.mobile) && 'pointer-events-none opacity-50')} href={waLink(p.whatsapp || p.mobile, reminder)} target="_blank" rel="noreferrer">
+        <a className={cx('btn-wa py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, reminder)} target="_blank" rel="noreferrer">
           <MessageCircle className="h-4 w-4" /> બાકીની યાદ
+        </a>
+        {q.data.balance > 0 && <button className="btn-secondary py-2.5" onClick={() => setQr(true)}><QrCode className="h-4 w-4" /> બાકીનો QR</button>}
+        <a className={cx('btn-secondary py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, bankMessage(company.data ?? {}))} target="_blank" rel="noreferrer">
+          <Landmark className="h-4 w-4" /> Bank details
         </a>
       </div>
       <div className="card">
@@ -117,6 +125,7 @@ export function PartyLedger() {
       </div>
       <PaymentModal open={pay} partyId={p.id} suggested={q.data.balance} onClose={() => setPay(false)} />
       <PartyModal open={edit} value={p} onClose={() => setEdit(false)} />
+      <UpiQrModal open={qr} onClose={() => setQr(false)} partyName={p.name} mobile={to} amount={q.data.balance} />
     </div>
   );
 }

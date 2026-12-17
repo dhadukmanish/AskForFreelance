@@ -14,6 +14,9 @@ interface Dash {
   outstandingParties: number;
   todayCount: number;
   needsOnboarding: boolean;
+  totalBooked: number;
+  totalReceived: number;
+  totalPending: number;
   upcoming: { id: string; no: string; fromDate: string; toDate: string; deliveryDate: string | null; status: string; total: number; partyName: string; venue: string; balance: number }[];
 }
 
@@ -27,12 +30,22 @@ export default function Dashboard() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat bg="green" label="આ મહિનાની કમાણી" value={<Money v={d.monthEarned} />} sub={`${d.monthBookings} બુકિંગ`} />
-        <Stat bg="red" label="બાકી લેણું" value={<Money v={d.outstanding} />} sub={`${d.outstandingParties} પાર્ટી`} tone={d.outstanding > 0 ? 'red' : undefined} />
-        <Stat bg="blue" label="આજે ચાલુ" value={`${d.todayCount} બુકિંગ`} />
+        <Link to="/reports?tab=booked" className="block rounded-lg transition hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-brand-600">
+          <Stat bg="blue" label="કુલ બુકિંગ રકમ" value={<Money v={d.totalBooked} />} sub={<span className="text-brand-700">વિગત જુઓ →</span>} />
+        </Link>
+        <Link to="/reports?tab=received" className="block rounded-lg transition hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-brand-600">
+          <Stat bg="green" label="કુલ મળેલ (Received)" value={<Money v={d.totalReceived} />} sub={<span className="text-brand-700">વિગત જુઓ →</span>} />
+        </Link>
+        <Link to="/reports?tab=pending" className="block rounded-lg transition hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-brand-600">
+          <Stat bg="red" label="કુલ બાકી (Pending)" value={<Money v={d.totalPending} />} tone={d.totalPending > 0 ? 'red' : undefined} sub={<span className="text-brand-700">{d.outstandingParties} પાર્ટી · વિગત →</span>} />
+        </Link>
         <Link to="/bookings/new" className="card flex items-center justify-center gap-2 border border-[#DCDDF5] bg-[#F4F4FC] p-4 font-semibold text-brand-700 hover:bg-brand-50">
           <Plus className="h-5 w-5" /> નવું બુકિંગ
         </Link>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+        <span>આ મહિને: <b><Money v={d.monthEarned} /></b> ({d.monthBookings} બુકિંગ)</span>
+        <span>આજે ચાલુ: <b>{d.todayCount}</b></span>
       </div>
 
       <Link to="/share" className="btn-wa w-full py-3 text-base">

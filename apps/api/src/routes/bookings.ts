@@ -157,7 +157,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     if (q.itemId) conds.push(dsql`EXISTS (SELECT 1 FROM booking_lines bl WHERE bl.booking_id = ${schema.bookings.id} AND bl.item_id = ${q.itemId})`);
     if (q.q) conds.push(or(ilike(schema.bookings.bookingNo, like(q.q)), ilike(schema.parties.name, like(q.q)), ilike(schema.bookings.venue, like(q.q)))!);
     const rows = await db
-      .select({ b: schema.bookings, partyName: schema.parties.name, partyMobile: schema.parties.mobile })
+      .select({ b: schema.bookings, partyName: schema.parties.name, partyMobile: schema.parties.mobile, partyColor: schema.parties.color })
       .from(schema.bookings)
       .innerJoin(schema.parties, eq(schema.parties.id, schema.bookings.partyId))
       .where(and(...conds))
@@ -174,7 +174,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
       : [];
     return rows.map((r) => {
       const p = paid.get(r.b.id) ?? 0;
-      return { ...r.b, partyName: r.partyName, partyMobile: r.partyMobile, items: lines.filter((l) => l.bookingId === r.b.id), paid: p, balance: Math.round((r.b.total - p) * 100) / 100 };
+      return { ...r.b, partyName: r.partyName, partyMobile: r.partyMobile, partyColor: r.partyColor, items: lines.filter((l) => l.bookingId === r.b.id), paid: p, balance: Math.round((r.b.total - p) * 100) / 100 };
     });
   });
   /** Earlier event / venue texts (most used first) + this party's last ones, for the form's autocomplete. */
@@ -334,7 +334,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const item = itemId ? items.find((i) => i.id === itemId) : undefined;
     const days = item && item.kind !== 'project' ? await availability(T(req), item, from, to) : [];
     const rows = await db
-      .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, status: schema.bookings.status, deliveryDate: schema.bookings.deliveryDate, partyName: schema.parties.name, venue: schema.bookings.venue, event: schema.bookings.event, color: schema.bookings.color, total: schema.bookings.total })
+      .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, status: schema.bookings.status, deliveryDate: schema.bookings.deliveryDate, partyName: schema.parties.name, venue: schema.bookings.venue, event: schema.bookings.event, color: schema.parties.color, total: schema.bookings.total })
       .from(schema.bookings)
       .innerJoin(schema.parties, eq(schema.parties.id, schema.bookings.partyId))
       .where(
@@ -379,6 +379,24 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const days = await availability(T(req), item, q.from, q.to);
     return { item, days, free: days.filter((d) => d.free >= q.qty).map((d) => d.date) };
   });
+  /** Free dates of the business: a date is free when at least one day/slot service is free all day (and it is no off day). */
+  app.get('/api/free-dates', pre, async (req) => {
+    const q = parse(z.object({ from: isoQ, to: isoQ }), req.query);
+    if (q.to < q.from || q.to > addDays(q.from, 370)) throw badRequest('Choose a range up to one year');
+    const items = await db.select().from(schema.items).where(and(eq(schema.items.tenantId, T(req)), eq(schema.items.isActive, true), ne(schema.items.kind, 'project')));
+    const free = new Set<string>();
+    const half = new Map<string, Set<string>>();
+    for (const it of items) {
+      for (const d of await availability(T(req), it, q.from, q.to)) {
+        if (d.free > 0) free.add(d.date);
+        else for (const s of d.slots ?? []) if (s.free > 0) half.set(d.date, (half.get(d.date) ?? new Set()).add(s.name));
+      }
+    }
+    return {
+      dates: [...free].sort(),
+      partial: [...half].filter(([d]) => !free.has(d)).map(([date, s]) => ({ date, slots: [...s] })).sort((a, b) => (a.date < b.date ? -1 : 1)),
+    };
+  });
 
   // ---------------- dashboard
   app.get('/api/dashboard', pre, async (req) => {
@@ -402,6 +420,9 @@ export default async function bookingRoutes(app: FastifyInstance) {
       .limit(8);
     const paid = await bookingPaid(upcoming.map((u) => u.id));
     const [{ items }] = await db.select({ items: dsql<number>`count(*)::int` }).from(schema.items).where(eq(schema.items.tenantId, t));
+    const [tot] = await db.execute<{ booked: number; received: number }>(dsql`
+      SELECT coalesce((SELECT sum(total) FROM bookings WHERE tenant_id = ${t} AND status <> 'cancelled'), 0)::float booked,
+             coalesce((SELECT sum(amount) FROM payments WHERE tenant_id = ${t}), 0)::float received`);
     return {
       monthEarned: m?.earned ?? 0,
       monthBookings: m?.n ?? 0,
@@ -410,6 +431,9 @@ export default async function bookingRoutes(app: FastifyInstance) {
       todayCount: upcoming.filter((u) => u.fromDate <= today && u.toDate >= today).length,
       upcoming: upcoming.map((u) => ({ ...u, paid: paid.get(u.id) ?? 0, balance: Math.round((u.total - (paid.get(u.id) ?? 0)) * 100) / 100 })),
       needsOnboarding: items === 0,
+      totalBooked: tot?.booked ?? 0,
+      totalReceived: tot?.received ?? 0,
+      totalPending: o?.outstanding ?? 0,
     };
   });
 

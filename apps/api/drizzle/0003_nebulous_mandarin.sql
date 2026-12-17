@@ -1,0 +1,1 @@
+ALTER TABLE "parties" ADD COLUMN "color" text DEFAULT '' NOT NULL;

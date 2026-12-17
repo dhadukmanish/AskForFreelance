@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, Save, X } from 'lucide-react';
-import { GSTIN_RE, STATES, stateFromGstin } from '@aff/shared';
+import { GSTIN_RE, STATES, bankMessage, stateFromGstin } from '@aff/shared';
 import { api, errText } from '@/lib/api';
 import { useCompany } from '@/lib/hooks';
 import { fileToDataUrl } from '@/lib/files';
@@ -83,7 +83,23 @@ export default function Company() {
         </div>
 
         <div className="card grid gap-3 p-4 sm:grid-cols-2">
-          <h3 className="text-sm font-semibold sm:col-span-2">Bank & UPI (for payment)</h3>
+          <div className="sm:col-span-2">
+            <h3 className="text-sm font-semibold">WhatsApp મેસેજ પ્રોફાઇલ</h3>
+            <p className="text-xs text-slate-500">બુકિંગ કન્ફર્મેશન અને ખાલી તારીખોના મેસેજમાં આ વિગતો જશે.</p>
+          </div>
+          <Field label="નામ (Photographer / Owner)"><input className="input" placeholder="Amit Malaviya" value={f.ownerName ?? ''} onChange={(e) => set('ownerName', e.target.value)} /></Field>
+          <Field label="Work category"><input className="input" placeholder="Candid Cinematographer" value={f.workCategory ?? ''} onChange={(e) => set('workCategory', e.target.value)} /></Field>
+          <Field label="મેસેજનું icon" hint="નામની બંને બાજુ (ખાલી રાખો તો icon નહીં)"><input className="input" maxLength={8} placeholder="📸" value={f.msgIcon ?? '📸'} onChange={(e) => set('msgIcon', e.target.value)} /></Field>
+          <Field label="Tagline (છેલ્લી લાઇન)"><input className="input" placeholder="Capturing Moments • Creating Memories 📸" value={f.tagline ?? ''} onChange={(e) => set('tagline', e.target.value)} /></Field>
+          <Field label="Equipment મથાળું" hint="ખાલી તારીખોના મેસેજમાં footer પહેલાં"><input className="input" placeholder="📷 CAMERA & EQUIPMENT" value={f.equipmentTitle ?? ''} onChange={(e) => set('equipmentTitle', e.target.value)} /></Field>
+          <Field label="Equipment (એક લાઇનમાં એક)" className="sm:col-span-2"><textarea className="input" rows={5} placeholder={'Canon EOS R5\nDJI RS3 Gimbal\n24–105mm Lens'} value={f.equipment ?? ''} onChange={(e) => set('equipment', e.target.value)} /></Field>
+        </div>
+
+        <div className="card grid gap-3 p-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-2 sm:col-span-2">
+            <h3 className="text-sm font-semibold">Bank & UPI (for payment)</h3>
+            <a className="btn-wa btn-sm" href={`https://wa.me/?text=${encodeURIComponent(bankMessage(f))}`} target="_blank" rel="noreferrer">Bank details WhatsApp</a>
+          </div>
           <Field label="Account name"><input className="input" value={f.accountName ?? ''} onChange={(e) => set('accountName', e.target.value)} /></Field>
           <Field label="Bank name"><input className="input" value={f.bankName ?? ''} onChange={(e) => set('bankName', e.target.value)} /></Field>
           <Field label="Account number"><input className="input" value={f.accountNo ?? ''} onChange={(e) => set('accountNo', e.target.value)} /></Field>

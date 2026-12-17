@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { MessageCircle, Pencil, Plus, Send, Trash2 } from 'lucide-react';
-import { DEFAULT_WA_TEMPLATES, fillTemplate, fmtDate, money } from '@aff/shared';
+import { bookingMessage, fmtDate, money } from '@aff/shared';
 import { api, useSave } from '@/lib/api';
 import { MODE_LABEL, STATUS_LABEL, UNIT_LABEL, WORK_LABEL, useCan, useCompany, waLink, type Booking } from '@/lib/hooks';
 import { Confirm, Loading, Money, cx } from '@/components/ui';
@@ -25,16 +25,16 @@ export default function BookingView() {
   const b = q.data;
   const p = b.party!;
   const to = p.whatsapp || p.mobile;
-  const msg = fillTemplate(DEFAULT_WA_TEMPLATES.booking, {
-    party: p.name,
-    booking_no: b.bookingNo,
-    from: fmtDate(b.fromDate),
-    to: fmtDate(b.toDate),
-    items: (b.lines ?? []).map((l) => `• ${l.lineDate ? `${fmtDate(l.lineDate)} ` : ''}${l.event ? `${l.event} – ` : ''}${l.itemName}${l.slot ? ` (${l.slot})` : ''}${l.qty > 1 ? ` × ${l.qty}` : ''}${l.venue ? ` @ ${l.venue}` : ''}`).join('\n'),
-    amount: money(b.total),
-    paid: money(b.paid),
-    balance: money(b.balance),
-    company: company.data?.name ?? '',
+  const msg = bookingMessage(company.data ?? {}, {
+    bookingNo: b.bookingNo,
+    partyName: p.name,
+    partyCompany: p.company,
+    total: b.total,
+    paid: b.paid,
+    balance: b.balance,
+    fromDate: b.fromDate,
+    status: b.status,
+    lines: (b.lines ?? []).map((l) => ({ date: l.lineDate, event: l.event, venue: l.venue, itemName: l.itemName, qty: l.qty, slot: l.slot })),
   });
 
   return (
@@ -58,7 +58,7 @@ export default function BookingView() {
           <div key={l.id} className="flex justify-between border-b border-line px-4 py-2.5 text-sm">
             <div className="min-w-0">
               {(l.lineDate || l.event) && <div className="text-xs font-semibold text-brand-800">{l.lineDate && fmtDate(l.lineDate)}{l.event && ` · ${l.event}`}</div>}
-              <div className="font-semibold">{l.itemName}{l.slot && ` (${l.slot})`}</div>
+              <div className="font-semibold">{l.itemName}{l.slot ? ` (${l.slot})` : l.kind === 'day' ? ' (Full Day)' : ''}</div>
               {l.venue && <div className="truncate text-xs text-slate-500">{l.venue}</div>}
               {l.rate > 0 && <div className="text-xs text-slate-500">{l.qty} × {money(l.rate)} / {UNIT_LABEL[l.unit ?? 'day']}{l.days > 1 && ` × ${l.days}`}</div>}
             </div>

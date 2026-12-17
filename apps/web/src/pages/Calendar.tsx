@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
 import { addDays, addMonths, dateRange, fmtDate, todayIST } from '@aff/shared';
 import { api, qs, useSave } from '@/lib/api';
-import { STATUS_LABEL, useCan, useItems, type Item } from '@/lib/hooks';
+import { STATUS_LABEL, partyColor, useCan, useItems, type Item } from '@/lib/hooks';
 import { Loading, Money, cx } from '@/components/ui';
 
 interface CalBooking {
@@ -62,6 +62,12 @@ export default function Calendar() {
   const match = (b: CalBooking) => !needle || `${b.partyName} ${b.no} ${b.venue} ${b.event} ${b.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(needle);
   /** A booking shows on a day if a line is dated that day (or, for undated lines, the day is in its range). */
   const onDay = (date: string) => (d?.bookings ?? []).filter((b) => match(b) && (b.deliveryDate ? b.deliveryDate === date : b.items.some((i) => (i.date ? i.date === date : b.fromDate <= date && b.toDate >= date))));
+  /** Parties in view with their colours — tap one to see only its bookings. */
+  const legend = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const b of d?.bookings ?? []) if (!m.has(b.partyName)) m.set(b.partyName, partyColor(b.color));
+    return [...m];
+  }, [d]);
   const cells = useMemo(() => {
     if (!d) return [] as (string | null)[];
     if (view === 'week') return dateRange(d.from, d.to);
@@ -73,7 +79,9 @@ export default function Calendar() {
     const a = dayAvail(date);
     if (!a || a.off) return '';
     if (item.kind === 'slot') return a.slots?.filter((x) => x.free > 0).map((x) => x.name).join(', ') || 'બુક';
-    return a.free > 0 ? `${a.free} ખાલી` : 'બુક';
+    if (a.free > 0) return `${a.free} ખાલી`;
+    const half = a.slots?.filter((x) => x.free > 0).map((x) => x.name) ?? [];
+    return half.length ? `${half.join(', ')} ખાલી` : 'બુક';
   };
   const tone = (date: string) => {
     if (off.has(date)) return 'bg-slate-200/70';
@@ -90,7 +98,7 @@ export default function Calendar() {
   const newAt = (date: string) => nav(`/bookings/new${qs({ date, item: itemId })}`);
 
   const chip = (b: CalBooking, date: string) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'italic opacity-70')} style={tint(b.color || b.items[0]?.color)} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
+    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'italic opacity-70')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
       <span className="font-semibold">{b.partyName}</span>
       {view === 'week' && <span className="block truncate text-slate-600">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</span>}
       {view === 'month' && b.fromDate !== b.toDate && date === b.fromDate && <span className="text-slate-500"> →{fmtDate(b.toDate).slice(0, 5)}</span>}
@@ -110,7 +118,7 @@ export default function Calendar() {
       {onDay(sel).length ? (
         onDay(sel).map((b) => (
           <Link key={b.id} to={`/bookings/${b.id}`} className="flex gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-slate-50">
-            <span className="w-1 shrink-0 rounded" style={{ background: b.color || b.items[0]?.color || '#5B5FC7' }} />
+            <span className="w-1 shrink-0 rounded" style={{ background: partyColor(b.color) }} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-semibold">{b.partyName}</div>
               <div className="truncate text-xs text-slate-500">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</div>
@@ -168,6 +176,19 @@ export default function Calendar() {
           </button>
         ))}
       </div>
+
+      {legend.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-semibold text-slate-500">પાર્ટી:</span>
+          {legend.map(([name, c]) => (
+            <button key={name} type="button" onClick={() => setS(s === name ? '' : name)} aria-pressed={s === name}
+              className={cx('flex items-center gap-1.5 rounded-full px-2.5 py-1', s === name ? 'bg-slate-800 text-white' : 'bg-white ring-1 ring-slate-300')}>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-3">
@@ -247,7 +268,7 @@ export default function Calendar() {
             <div className="border-b border-line px-4 py-2.5 text-sm font-bold">આવનારા બુકિંગ</div>
             {(upcoming.data ?? []).slice(0, 8).map((b) => (
               <Link key={b.id} to={`/bookings/${b.id}`} className="block px-3 py-1.5 hover:bg-slate-50">
-                <div className="rounded px-2 py-1.5" style={tint(b.color || b.items?.[0]?.color)}>
+                <div className="rounded px-2 py-1.5" style={tint(partyColor((b as CalBooking & { partyColor?: string }).partyColor))}>
                   <div className="truncate text-sm font-semibold">{b.partyName}</div>
                   <div className="truncate text-[11px] text-slate-600">{fmtDate(b.fromDate)}{b.toDate !== b.fromDate && ` – ${fmtDate(b.toDate)}`}{b.venue && ` · ${b.venue}`}</div>
                 </div>

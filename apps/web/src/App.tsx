@@ -18,6 +18,7 @@ import Account from '@/pages/Account';
 const Share = lazy(() => import('@/pages/Share'));
 const Payments = lazy(() => import('@/pages/Payments'));
 const Start = lazy(() => import('@/pages/Start'));
+const Reports = lazy(() => import('@/pages/Reports'));
 const Company = lazy(() => import('@/pages/settings/Company'));
 const WhatsAppSettings = lazy(() => import('@/pages/settings/WhatsApp'));
 const Users = lazy(() => import('@/pages/settings/Users'));
@@ -82,6 +83,7 @@ export default function App() {
             <Route path="/bookings/:id/edit" element={<BookingForm />} />
             <Route path="/share" element={<Share />} />
             <Route path="/payments" element={<Payments />} />
+            <Route path="/reports" element={<Reports />} />
             <Route path="/parties" element={<Parties />} />
             <Route path="/parties/:id" element={<PartyLedger />} />
             <Route path="/items" element={<Items />} />

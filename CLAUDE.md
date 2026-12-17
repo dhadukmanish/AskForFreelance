@@ -21,6 +21,10 @@ charges/payments/outstanding, and sends **available dates on WhatsApp**. Plan: `
 - Money = `numeric(12,2)`; dates = `date` (no TZ); app TZ Asia/Kolkata. Outstanding is **computed** (total − paid), never stored.
 - Item `kind` decides behaviour: `day` (date × stock_qty), `slot` (date × named slot, e.g. farm house), `project` (deadline + capacity per week/month, e.g. video editing). Availability for all three lives in `services/availability.ts`.
 - **Booking = date-wise rows** (AskForFreelance only): each `booking_lines` row has its own `line_date`, `event`, `venue`, service and rate (a wedding: 22 garba, 25 reception). Booking from/to = first/last line date (server computes). A dated line holds stock only on its own day. `bookings.lump_sum` = total typed by hand instead of the line sum. Form has no status choice: Save = confirmed. `notes` is shown as Remark.
+- **Morning / Evening / Full day** on day services: line `slot` '' = full day, 'Morning', 'Evening' (`DAY_SLOTS` in services/availability.ts). Full day needs both halves free; one half booked leaves the other open.
+- **Party colour** (`parties.color`, '' = `DEFAULT_PARTY_COLOR`) colours that party's bookings in calendar and lists; chosen in the party form, not on the booking.
+- **WhatsApp texts** come from `packages/shared/src/messages.ts` (bookingMessage, freeDatesMessage, bankMessage, pendingMessage, upiLink) filled from the business profile (Settings → Business: ownerName, workCategory, msgIcon, tagline, equipmentTitle, equipment, bank/UPI).
+- Reports page `/reports?tab=booked|received|pending` (dashboard figures click through); pending tab has per-party UPI QR (components/UpiQr.tsx, qrcode-generator) shared as an image.
 - Schema change → `aff-update.bat` runs `pnpm db:generate` before typecheck; the new migration in `apps/api/drizzle/` is committed and applied on API start.
 - **Simple first**: forms show only fields for the item's kind, sensible defaults, one primary action per screen. Don't add settings the user didn't ask for.
 - WhatsApp: tenant token else shared platform token; always offer free `wa.me` share too.

@@ -14,8 +14,9 @@ interface Clash { itemId: string; name: string; date: string; slot?: string; fre
 /** One row = one day's work: date + event + venue + service + rate. A wedding is several rows. */
 interface Row { key: number; date: string; event: string; venue: string; itemId: string; qty: number; rate: number; slot: string }
 let k = 0;
-/** Calendar colours a booking can take (text on them stays dark: they are drawn as a light tint). */
-const COLORS = ['#5B5FC7', '#0F6CBD', '#038387', '#0B6A0B', '#986F0B', '#BC4B09', '#C50F1F', '#B4235A', '#8764B8', '#616161'];
+/** Half-day parts of a day service. Full day = both; morning booked still leaves the evening open. */
+const DAY_PARTS = ['Morning', 'Evening'];
+const PART_LABEL: Record<string, string> = { Morning: 'Morning (સવાર)', Evening: 'Evening (સાંજ)' };
 const newRow = (p: Partial<Row> = {}): Row => ({ key: ++k, date: todayIST(), event: '', venue: '', itemId: '', qty: 1, rate: 0, slot: '', ...p });
 
 export default function BookingForm() {
@@ -35,7 +36,7 @@ export default function BookingForm() {
   const [advance, setAdvance] = useState(0);
   const [advanceMode, setAdvanceMode] = useState('cash');
   const [notes, setNotes] = useState('');
-  const [color, setColor] = useState('');
+  const [status, setStatus] = useState<'confirmed' | 'enquiry'>('confirmed');
   const [newParty, setNewParty] = useState<string | null>(null);
   const [clashes, setClashes] = useState<Clash[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,7 +52,7 @@ export default function BookingForm() {
     setExtra(b.extraCharges);
     setDiscount(b.discount);
     setNotes(b.notes);
-    setColor(b.color ?? '');
+    setStatus(b.status === 'enquiry' ? 'enquiry' : 'confirmed');
   }, [existing.data]);
 
   const itemById = useMemo(() => new Map((items.data ?? []).map((i) => [i.id, i])), [items.data]);
@@ -100,8 +101,6 @@ export default function BookingForm() {
     const lastV = sugg.data?.last;
     if (id || !lastV) return;
     setRows((rs) => rs.map((r) => ({ ...r, venue: r.venue || lastV.venue })));
-    // Same party → same calendar colour as last time.
-    if (lastV.color) setColor((c) => c || lastV.color);
   }, [sugg.data?.last, id]);
 
   const party = parties.data?.find((p) => p.id === partyId);
@@ -113,13 +112,12 @@ export default function BookingForm() {
     try {
       const body = {
         partyId,
-        status: existing.data?.status === 'enquiry' || !existing.data ? 'confirmed' : existing.data.status,
+        status: existing.data && (existing.data.status === 'done' || existing.data.status === 'cancelled') ? existing.data.status : status,
         extraCharges: lumpSum ? 0 : extraCharges,
         discount: lumpSum ? 0 : discount,
         lumpSum,
         lumpTotal,
         notes,
-        color,
         deliveryDate: hasProject ? deliveryDate : null,
         advance,
         advanceMode,
@@ -161,19 +159,6 @@ export default function BookingForm() {
           </button>
           </div>
         </Field>
-        <div className="mt-3">
-          <div className="mb-1 text-xs font-semibold text-slate-600">કેલેન્ડરમાં રંગ</div>
-          <div role="radiogroup" aria-label="કેલેન્ડરમાં રંગ" className="flex flex-wrap items-center gap-2">
-            {COLORS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} onClick={() => setColor(c)}
-                className={cx('h-9 w-9 rounded-full ring-offset-2 transition', color === c ? 'ring-2 ring-slate-900' : 'hover:scale-110')} style={{ background: c }} />
-            ))}
-            <button type="button" role="radio" aria-checked={!color} onClick={() => setColor('')}
-              className={cx('h-9 rounded-full px-3 text-xs font-semibold', !color ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-300')}>
-              સર્વિસ પ્રમાણે
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* date-wise rows */}
@@ -203,18 +188,18 @@ export default function BookingForm() {
                 <input className={cx('input', lumpSum && 'text-slate-400')} inputMode="decimal" value={r.rate || ''} placeholder={lumpSum ? 'ઇચ્છા હોય તો' : '0'} onChange={(e) => setRow(r.key, { rate: Number(e.target.value) || 0 })} />
               </Field>
             </div>
-            {it?.kind === 'slot' && it.slots.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {[{ name: '', rate: it.rate }, ...it.slots].map((s) => (
+            {it && (it.kind === 'day' || (it.kind === 'slot' && it.slots.length > 0)) && (
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="સમય">
+                {[{ name: '', rate: it.rate }, ...(it.kind === 'day' ? DAY_PARTS.map((name) => ({ name, rate: 0 })) : it.slots)].map((s) => (
                   <button key={s.name || 'all'} type="button" className={cx('rounded-full px-3 py-1.5 text-xs font-semibold', r.slot === s.name ? 'bg-brand-600 text-white' : 'bg-white ring-1 ring-slate-300')}
-                    onClick={() => setRow(r.key, { slot: s.name, rate: s.rate || it.rate })}>
-                    {s.name || 'આખો દિવસ'}
+                    role="radio" aria-checked={r.slot === s.name} onClick={() => setRow(r.key, { slot: s.name, rate: it.kind === 'slot' ? s.rate || it.rate : r.rate })}>
+                    {s.name ? PART_LABEL[s.name] ?? s.name : 'Full Day'}
                   </button>
                 ))}
               </div>
             )}
             {r.itemId && r.date && (bad.length ? (
-              <div className="rounded bg-[#FDE7E9] px-2.5 py-1.5 text-xs font-semibold text-[#B10E1C]">{bad[0].off ? 'આ દિવસે રજા છે' : `ફક્ત ${bad[0].free} ખાલી છે`}</div>
+              <div className="rounded bg-[#FDE7E9] px-2.5 py-1.5 text-xs font-semibold text-[#B10E1C]">{bad[0].off ? 'આ દિવસે રજા છે' : bad[0].slot ? `${PART_LABEL[bad[0].slot] ?? bad[0].slot} બુક છે` : r.slot ? `${PART_LABEL[r.slot] ?? r.slot} બુક છે` : 'Full Day ખાલી નથી (સવાર કે સાંજ બુક છે)'}</div>
             ) : <div className="text-xs font-semibold text-[#0E700E]">✓ ખાલી છે</div>)}
           </div>
         );
@@ -271,9 +256,17 @@ export default function BookingForm() {
         </Field>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
-        <button className="btn-primary w-full py-3 text-base" disabled={busy || clashes.length > 0} onClick={submit}>
-          {clashes.length ? 'તારીખ ખાલી નથી' : 'સેવ કરો'}
+      <div className="fixed inset-x-0 bottom-0 z-20 space-y-2 border-t border-line bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="સ્થિતિ">
+          {(['confirmed', 'enquiry'] as const).map((st) => (
+            <button key={st} type="button" role="radio" aria-checked={status === st} onClick={() => setStatus(st)}
+              className={cx('min-h-[40px] rounded border text-sm font-semibold', status === st ? (st === 'confirmed' ? 'border-[#0E700E] bg-[#E7F4E8] text-[#0B5A0B]' : 'border-[#986F0B] bg-[#FFF4CE] text-[#6B4E00]') : 'border-slate-300 bg-white text-slate-600')}>
+              {st === 'confirmed' ? '✓ Confirm' : 'Inquiry (પૂછપરછ)'}
+            </button>
+          ))}
+        </div>
+        <button className="btn-primary w-full py-3 text-base" disabled={busy || (status === 'confirmed' && clashes.length > 0)} onClick={submit}>
+          {status === 'confirmed' && clashes.length ? 'તારીખ ખાલી નથી' : status === 'enquiry' ? 'Inquiry સેવ કરો' : 'સેવ કરો'}
         </button>
       </div>
       <datalist id="dl-event">{(sugg.data?.events ?? []).map((v) => <option key={v} value={v} />)}</datalist>
