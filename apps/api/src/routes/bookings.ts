@@ -203,7 +203,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
   /** Dry run for the form: which lines do not fit. */
   app.post('/api/bookings/check', pre, async (req) => {
     const body = parse(
-      z.object({ fromDate: isoQ, toDate: isoQ, deliveryDate: isoQ.optional().nullable(), excludeId: z.string().uuid().optional().nullable(), lines: z.array(z.object({ itemId: z.string().uuid(), qty: z.coerce.number().int().min(1), slot: z.string().optional().default('') })).max(50) }),
+      z.object({ fromDate: isoQ, toDate: isoQ, deliveryDate: isoQ.optional().nullable(), excludeId: z.string().uuid().optional().nullable(), lines: z.array(z.object({ itemId: z.string().uuid(), qty: z.coerce.number().int().min(1), slot: z.string().optional().default(''), date: isoQ.optional().nullable() })).max(50) }),
       req.body,
     );
     if (body.toDate < body.fromDate) return { clashes: [] };
