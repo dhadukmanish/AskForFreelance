@@ -101,7 +101,7 @@ export default function Calendar() {
   const newAt = (date: string) => nav(`/bookings/new${qs({ date, item: itemId })}`);
 
   const chip = (b: CalBooking, date: string) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'border border-dashed border-orange-400')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
+    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', view === 'month' ? 'line-clamp-2 break-words' : 'truncate', b.status === 'enquiry' && 'border border-dashed border-orange-400')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
       <Inq on={b.status === 'enquiry'} /><span className="font-semibold">{b.partyName}</span>
       {view === 'week' && <span className="block truncate text-slate-600">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</span>}
       {view === 'month' && b.fromDate !== b.toDate && date === b.fromDate && <span className="text-slate-500"> →{fmtDate(b.toDate).slice(0, 5)}</span>}
@@ -193,7 +193,7 @@ export default function Calendar() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-3">
           {q.isLoading || !d ? (
             <div className="card p-6"><Loading /></div>
@@ -261,11 +261,11 @@ export default function Calendar() {
               </div>
             </div>
           )}
-          <div className="lg:hidden">{dayPanel}</div>
+          <div className="xl:hidden">{dayPanel}</div>
         </div>
 
         {/* desktop side panel */}
-        <div className="hidden space-y-3 lg:block">
+        <div className="hidden space-y-3 xl:block">
           {dayPanel}
           <div className="card">
             <div className="border-b border-line px-4 py-2.5 text-sm font-bold">આવનારા બુકિંગ</div>

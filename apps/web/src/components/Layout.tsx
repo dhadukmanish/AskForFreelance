@@ -22,6 +22,8 @@ import {
   Users,
   UserCog,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { LANGUAGES, fmtDate, type Lang } from '@aff/shared';
 import { useAuth } from '@/lib/store';
@@ -82,35 +84,36 @@ export function useVisibleNav(nav: typeof TENANT_NAV) {
   return nav.map((g) => ({ ...g, items: g.items.filter((i) => (!i.adminOnly || role === 'admin') && on(i)) })).filter((g) => g.items.length);
 }
 
-function Sidebar({ nav, onNavigate, appName, sub }: { nav: typeof TENANT_NAV; onNavigate?: () => void; appName: string; sub: string }) {
+function Sidebar({ nav, onNavigate, appName, sub, mini }: { nav: typeof TENANT_NAV; onNavigate?: () => void; appName: string; sub: string; mini?: boolean }) {
   const loc = useLocation();
   const t = useT();
   const groups = useVisibleNav(nav);
   return (
     <div className="flex h-full flex-col bg-slate-200 text-slate-700">
-      <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
+      <div className={cx('flex items-center gap-2.5 pb-3 pt-4', mini ? 'justify-center px-2' : 'px-4')}>
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">₹</span>
-        <div className="min-w-0">
+        <div className={cx('min-w-0', mini && 'hidden')}>
           <div className="truncate text-[15px] font-bold text-slate-900">{appName}</div>
           <div className="truncate text-[11px] text-slate-600">{sub}</div>
         </div>
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 pb-6">
+      <nav className={cx('flex-1 overflow-y-auto pb-6', mini ? 'px-2' : 'px-3')}>
         {groups.map(({ section, items }) => {
           return (
             <div key={section}>
-              <div className="mx-3 mb-1 mt-4 text-[11px] font-semibold text-slate-500">{t(section)}</div>
+              {mini ? <div className="mx-2 mb-1 mt-3 border-t border-slate-300" /> : <div className="mx-3 mb-1 mt-4 text-[11px] font-semibold text-slate-500">{t(section)}</div>}
               {items.map((i) => (
-                <NavLink key={i.to} to={i.to} end={i.end} onClick={onNavigate} className={({ isActive }) =>
+                <NavLink key={i.to} to={i.to} end={i.end} onClick={onNavigate} title={mini ? t(i.label) : undefined} className={({ isActive }) =>
                     cx(
-                      'relative my-0.5 flex items-center gap-3 rounded-md px-2.5 py-1.5 text-sm transition-colors',
+                      'relative my-0.5 flex items-center gap-3 rounded-md py-1.5 text-sm transition-colors',
+                      mini ? 'justify-center px-1' : 'px-2.5',
                       (i.to.includes('?') ? `${loc.pathname}${loc.search}`.startsWith(i.to) : isActive)
                         ? 'bg-white font-semibold text-brand-700 shadow-fluent before:absolute before:bottom-2 before:left-0 before:top-2 before:w-[3px] before:rounded-full before:bg-brand-600'
                         : 'hover:bg-white/60 hover:text-slate-900',
                     )
                   }>
                   <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-sm', i.color ?? 'bg-brand-600')}>{i.icon}</span>
-                  {t(i.label)}
+                  {!mini && t(i.label)}
                 </NavLink>
               ))}
             </div>
@@ -206,6 +209,23 @@ export function AppLayout({ admin }: { admin?: boolean }) {
   const session = useAuth((s) => s.session);
   const stopImp = useAuth((s) => s.stopImpersonating);
   const [drawer, setDrawer] = useState(false);
+  // tablet / desktop: menu can shrink to an icon rail so pages like the calendar get more room
+  const [mini, setMini] = useState(() => {
+    try {
+      return localStorage.getItem('aff.navMini') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleMini = () =>
+    setMini((m) => {
+      try {
+        localStorage.setItem('aff.navMini', m ? '0' : '1');
+      } catch {
+        /* ignore */
+      }
+      return !m;
+    });
   const loc = useLocation();
   const nav = useNavigate();
   useEffect(() => setDrawer(false), [loc.pathname]);
@@ -220,8 +240,8 @@ export function AppLayout({ admin }: { admin?: boolean }) {
 
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 lg:block">
-        <Sidebar nav={navDef} appName={appName} sub={sub} />
+      <aside className={cx('fixed inset-y-0 left-0 z-20 hidden transition-[width] lg:block', mini ? 'w-16' : 'w-60')}>
+        <Sidebar nav={navDef} appName={appName} sub={sub} mini={mini} />
       </aside>
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -235,7 +255,7 @@ export function AppLayout({ admin }: { admin?: boolean }) {
         </div>
       )}
 
-      <div className="min-h-screen bg-slate-200 lg:pl-60">
+      <div className={cx('min-h-screen bg-slate-200 transition-[padding]', mini ? 'lg:pl-16' : 'lg:pl-60')}>
         {session?.impersonating && (
           <div className="flex flex-wrap items-center justify-center gap-2 bg-purple-700 px-4 py-2 text-center text-xs text-white">
             Viewing as client <b>{t?.businessName}</b> (support mode)
@@ -265,6 +285,9 @@ export function AppLayout({ admin }: { admin?: boolean }) {
         )}
         <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-2 bg-slate-200 px-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
+            <button className="hidden rounded p-2 text-slate-700 hover:bg-white lg:block" onClick={toggleMini} aria-label="Menu" title={mini ? 'Menu ખોલો' : 'Menu નાનું કરો'}>
+              {mini ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+            </button>
             <button className="rounded p-2 text-slate-700 hover:bg-white lg:hidden" onClick={() => setDrawer(true)} aria-label="Menu">
               <Menu className="h-5 w-5" />
             </button>
