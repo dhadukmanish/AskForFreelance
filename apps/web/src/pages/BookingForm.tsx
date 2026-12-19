@@ -23,9 +23,9 @@ const newRow = (p: Partial<Row> = {}): Row => ({ key: ++k, date: todayIST(), eve
 /** Card title with a small coloured icon tile. */
 function Head({ icon, title, tone, right }: { icon: ReactNode; title: ReactNode; tone: string; right?: ReactNode }) {
   return (
-    <div className="-mx-4 -mt-4 mb-3 flex items-center gap-2.5 border-b border-line bg-slate-50/80 px-4 py-2.5">
-      <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white', tone)}>{icon}</span>
-      <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800">{title}</span>
+    <div className={cx('-mx-4 -mt-4 mb-3 flex items-center gap-2.5 bg-gradient-to-r px-4 py-2.5 text-white', tone)}>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/20">{icon}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-bold">{title}</span>
       {right}
     </div>
   );
@@ -152,7 +152,7 @@ export default function BookingForm() {
   return (
     <div className="mx-auto max-w-2xl space-y-3 pb-24">
       <div className="card overflow-hidden p-4">
-        <Head icon={<UserRound className="h-4 w-4" />} tone="bg-indigo-600" title="પાર્ટી / કંપની" />
+        <Head icon={<UserRound className="h-4 w-4" />} tone="from-indigo-600 to-blue-500" title="પાર્ટી / કંપની" />
         <Field label="પાર્ટી પસંદ કરો" required>
           <div className="flex gap-2">
           <div className="min-w-0 flex-1">
@@ -182,10 +182,10 @@ export default function BookingForm() {
         const bad = clashes.filter((c) => c.itemId === r.itemId && c.date === r.date && (!c.slot || c.slot === r.slot));
         return (
           <div key={r.key} className="card space-y-2.5 overflow-hidden border-l-4 border-l-brand-600 p-4">
-            <div className="-mx-4 -mt-4 mb-1 flex items-center gap-2.5 border-b border-line bg-brand-50/70 px-4 py-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-brand-900">{r.date ? fmtDate(r.date) : 'તારીખ પસંદ કરો'}{r.event && <span className="font-medium text-slate-600"> · {r.event}</span>}</span>
-              {rows.length > 1 && <button className="rounded p-1.5 text-slate-400 hover:bg-white hover:text-red-600" aria-label="આ લાઇન કાઢો" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></button>}
+            <div className="-mx-4 -mt-4 mb-1 flex items-center gap-2.5 bg-gradient-to-r from-brand-600 to-violet-500 px-4 py-2.5 text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-brand-700">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.date ? fmtDate(r.date) : 'તારીખ પસંદ કરો'}{r.event && <span className="font-medium text-white/85"> · {r.event}</span>}</span>
+              {rows.length > 1 && <button className="rounded p-1.5 text-white/80 hover:bg-white/20 hover:text-white" aria-label="આ લાઇન કાઢો" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></button>}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Field label="તારીખ" required><DateInput value={r.date} onChange={(v) => setRow(r.key, { date: v })} /></Field>
@@ -234,7 +234,7 @@ export default function BookingForm() {
 
       {/* totals */}
       <div className="card space-y-2 overflow-hidden p-4 text-sm">
-        <Head icon={<IndianRupee className="h-4 w-4" />} tone="bg-emerald-600" title="હિસાબ" />
+        <Head icon={<IndianRupee className="h-4 w-4" />} tone="from-emerald-600 to-teal-500" title="હિસાબ" />
         <div className="flex justify-between"><span className="text-slate-500">લાઇનોનો સરવાળો ({rows.length})</span><Money v={lineSum} /></div>
         <label className="flex min-h-[44px] items-center gap-2 font-semibold">
           <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={lumpSum} onChange={(e) => { setLumpSum(e.target.checked); if (e.target.checked && !lumpTotal) setLumpTotal(lineSum); }} />
@@ -270,7 +270,7 @@ export default function BookingForm() {
       </div>
 
       <div className="card overflow-hidden p-4">
-        <Head icon={<NotebookPen className="h-4 w-4" />} tone="bg-amber-500" title="Remark / નોંધ" />
+        <Head icon={<NotebookPen className="h-4 w-4" />} tone="from-amber-500 to-orange-400" title="Remark / નોંધ" />
         <div>
           <textarea className="input min-h-[80px] py-2" placeholder="જેમ કે: સ્ટેજ 6 વાગ્યા સુધી તૈયાર, લાઇટ વધારે જોઈએ…" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
