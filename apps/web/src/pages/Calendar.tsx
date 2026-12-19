@@ -36,6 +36,9 @@ const MONTHS = ['જાન્યુઆરી', 'ફેબ્રુઆરી', '�
 const dow = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 const weekStart = (iso: string) => addDays(iso, -dow(iso));
 /** Light background + coloured left edge from an item colour (#RRGGBB); text stays dark. */
+/** Small colourful "Inq" tag shown before the party name of an enquiry. */
+const Inq = ({ on }: { on: boolean }) =>
+  on ? <span className="mr-1 inline-block rounded bg-gradient-to-r from-orange-500 to-pink-500 px-1 align-middle text-[9px] font-bold uppercase leading-[14px] text-white shadow-sm">Inq</span> : null;
 const tint = (hex?: string) => ({ background: `${hex ?? '#5B5FC7'}1F`, borderLeft: `3px solid ${hex ?? '#5B5FC7'}`, color: '#242424' });
 
 export default function Calendar() {
@@ -98,8 +101,8 @@ export default function Calendar() {
   const newAt = (date: string) => nav(`/bookings/new${qs({ date, item: itemId })}`);
 
   const chip = (b: CalBooking, date: string) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'italic opacity-70')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
-      <span className="font-semibold">{b.partyName}</span>
+    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', b.status === 'enquiry' && 'border border-dashed border-orange-400')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
+      <Inq on={b.status === 'enquiry'} /><span className="font-semibold">{b.partyName}</span>
       {view === 'week' && <span className="block truncate text-slate-600">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</span>}
       {view === 'month' && b.fromDate !== b.toDate && date === b.fromDate && <span className="text-slate-500"> →{fmtDate(b.toDate).slice(0, 5)}</span>}
     </Link>
@@ -120,7 +123,7 @@ export default function Calendar() {
           <Link key={b.id} to={`/bookings/${b.id}`} className="flex gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-slate-50">
             <span className="w-1 shrink-0 rounded" style={{ background: partyColor(b.color) }} />
             <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold">{b.partyName}</div>
+              <div className="truncate font-semibold"><Inq on={b.status === 'enquiry'} />{b.partyName}</div>
               <div className="truncate text-xs text-slate-500">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</div>
               <div className="truncate text-xs text-slate-500">{b.no} · {b.deliveryDate ? `આપવાનું ${fmtDate(b.deliveryDate)}` : `${fmtDate(b.fromDate)}${b.toDate !== b.fromDate ? ` – ${fmtDate(b.toDate)}` : ''}`} · {STATUS_LABEL[b.status]}</div>
             </div>
@@ -269,7 +272,7 @@ export default function Calendar() {
             {(upcoming.data ?? []).slice(0, 8).map((b) => (
               <Link key={b.id} to={`/bookings/${b.id}`} className="block px-3 py-1.5 hover:bg-slate-50">
                 <div className="rounded px-2 py-1.5" style={tint(partyColor((b as CalBooking & { partyColor?: string }).partyColor))}>
-                  <div className="truncate text-sm font-semibold">{b.partyName}</div>
+                  <div className="truncate text-sm font-semibold"><Inq on={b.status === 'enquiry'} />{b.partyName}</div>
                   <div className="truncate text-[11px] text-slate-600">{fmtDate(b.fromDate)}{b.toDate !== b.fromDate && ` – ${fmtDate(b.toDate)}`}{b.venue && ` · ${b.venue}`}</div>
                 </div>
               </Link>

@@ -32,33 +32,33 @@ import { roleName, type Permission } from '@aff/shared';
 import { cx } from './ui';
 import { useT } from '@/lib/i18n';
 
-export type NavItem = { to: string; label: string; icon: ReactNode; adminOnly?: boolean; end?: boolean; perm?: Permission | Permission[] };
+export type NavItem = { to: string; label: string; icon: ReactNode; color?: string; adminOnly?: boolean; end?: boolean; perm?: Permission | Permission[] };
 
 export const TENANT_NAV: { section: string; items: NavItem[] }[] = [
   {
     section: 'Main',
     items: [
-      { to: '/', label: 'Dashboard', icon: <Home className="h-4 w-4" />, end: true },
-      { to: '/calendar', label: 'Calendar', icon: <CalendarDays className="h-4 w-4" /> },
-      { to: '/bookings', label: 'Bookings', icon: <ClipboardList className="h-4 w-4" /> },
-      { to: '/share', label: 'Share free dates', icon: <Send className="h-4 w-4" /> },
-      { to: '/payments', label: 'Payments', icon: <IndianRupee className="h-4 w-4" />, perm: 'money' },
-      { to: '/reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" />, perm: 'money' },
+      { to: '/', color: 'bg-indigo-500', label: 'Dashboard', icon: <Home className="h-4 w-4" />, end: true },
+      { to: '/calendar', color: 'bg-sky-500', label: 'Calendar', icon: <CalendarDays className="h-4 w-4" /> },
+      { to: '/bookings', color: 'bg-violet-500', label: 'Bookings', icon: <ClipboardList className="h-4 w-4" /> },
+      { to: '/share', color: 'bg-emerald-500', label: 'Share free dates', icon: <Send className="h-4 w-4" /> },
+      { to: '/payments', color: 'bg-amber-500', label: 'Payments', icon: <IndianRupee className="h-4 w-4" />, perm: 'money' },
+      { to: '/reports', color: 'bg-rose-500', label: 'Reports', icon: <BarChart3 className="h-4 w-4" />, perm: 'money' },
     ],
   },
   {
     section: 'Masters',
     items: [
-      { to: '/parties', label: 'Parties', icon: <Users className="h-4 w-4" /> },
-      { to: '/items', label: 'Items / Services', icon: <Package className="h-4 w-4" /> },
+      { to: '/parties', color: 'bg-pink-500', label: 'Parties', icon: <Users className="h-4 w-4" /> },
+      { to: '/items', color: 'bg-teal-500', label: 'Items / Services', icon: <Package className="h-4 w-4" /> },
     ],
   },
   {
     section: 'Settings',
     items: [
-      { to: '/settings/company', label: 'Business', icon: <Building2 className="h-4 w-4" />, adminOnly: true },
-      { to: '/settings/whatsapp', label: 'WhatsApp', icon: <MessageCircle className="h-4 w-4" />, adminOnly: true },
-      { to: '/settings/users', label: 'Users', icon: <UserCog className="h-4 w-4" />, adminOnly: true },
+      { to: '/settings/company', color: 'bg-blue-500', label: 'Business', icon: <Building2 className="h-4 w-4" />, adminOnly: true },
+      { to: '/settings/whatsapp', color: 'bg-green-500', label: 'WhatsApp', icon: <MessageCircle className="h-4 w-4" />, adminOnly: true },
+      { to: '/settings/users', color: 'bg-orange-500', label: 'Users', icon: <UserCog className="h-4 w-4" />, adminOnly: true },
     ],
   },
 ];
@@ -66,9 +66,9 @@ const ADMIN_NAV: { section: string; items: NavItem[] }[] = [
   {
     section: 'Super Admin',
     items: [
-      { to: '/admin', label: 'Clients', icon: <ShieldCheck className="h-4 w-4" />, end: true },
-      { to: '/admin/requests', label: 'Requests', icon: <Inbox className="h-4 w-4" /> },
-      { to: '/admin/settings', label: 'Platform Settings', icon: <Settings2 className="h-4 w-4" /> },
+      { to: '/admin', color: 'bg-indigo-500', label: 'Clients', icon: <ShieldCheck className="h-4 w-4" />, end: true },
+      { to: '/admin/requests', color: 'bg-amber-500', label: 'Requests', icon: <Inbox className="h-4 w-4" /> },
+      { to: '/admin/settings', color: 'bg-slate-500', label: 'Platform Settings', icon: <Settings2 className="h-4 w-4" /> },
     ],
   },
 ];
@@ -103,13 +103,13 @@ function Sidebar({ nav, onNavigate, appName, sub }: { nav: typeof TENANT_NAV; on
               {items.map((i) => (
                 <NavLink key={i.to} to={i.to} end={i.end} onClick={onNavigate} className={({ isActive }) =>
                     cx(
-                      'relative my-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                      'relative my-0.5 flex items-center gap-3 rounded-md px-2.5 py-1.5 text-sm transition-colors',
                       (i.to.includes('?') ? `${loc.pathname}${loc.search}`.startsWith(i.to) : isActive)
                         ? 'bg-white font-semibold text-brand-700 shadow-fluent before:absolute before:bottom-2 before:left-0 before:top-2 before:w-[3px] before:rounded-full before:bg-brand-600'
                         : 'hover:bg-white/60 hover:text-slate-900',
                     )
                   }>
-                  {i.icon}
+                  <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-sm', i.color ?? 'bg-brand-600')}>{i.icon}</span>
                   {t(i.label)}
                 </NavLink>
               ))}
@@ -312,7 +312,7 @@ function BottomNav({ canBill }: { canBill: boolean }) {
   );
   const fab = (to: string) => (
     <NavLink to={to} className="-mt-5 flex flex-1 flex-col items-center gap-0.5 pb-2 text-[10.5px] font-semibold text-brand-700">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-fluent8 ring-4 ring-slate-100">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-pink-500 text-white shadow-fluent8 ring-4 ring-slate-100">
         <Plus className="h-6 w-6" />
       </span>
       {t('New')}
@@ -320,11 +320,11 @@ function BottomNav({ canBill }: { canBill: boolean }) {
   );
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-20 flex items-end border-t border-slate-300 bg-slate-100 lg:hidden">
-      {item('/', 'Home', <Home className="h-5 w-5" />, true)}
-      {item('/calendar', 'Calendar', <CalendarDays className="h-5 w-5" />)}
-      {canBill ? fab('/bookings/new') : item('/bookings', 'Bookings', <ClipboardList className="h-5 w-5" />)}
-      {item('/parties', 'Parties', <Users className="h-5 w-5" />)}
-      {item('/items', 'Items', <Package className="h-5 w-5" />)}
+      {item('/', 'Home', <Home className="h-5 w-5 text-indigo-500" />, true)}
+      {item('/calendar', 'Calendar', <CalendarDays className="h-5 w-5 text-sky-500" />)}
+      {canBill ? fab('/bookings/new') : item('/bookings', 'Bookings', <ClipboardList className="h-5 w-5 text-violet-500" />)}
+      {item('/parties', 'Parties', <Users className="h-5 w-5 text-pink-500" />)}
+      {item('/items', 'Items', <Package className="h-5 w-5 text-teal-500" />)}
     </nav>
   );
 }

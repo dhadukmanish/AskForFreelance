@@ -80,6 +80,8 @@ export const KIND_LABEL: Record<ItemKind, string> = { day: 'દિવસ પ્�
 export const UNIT_LABEL: Record<string, string> = { day: 'દિવસ', hour: 'કલાક', piece: 'નંગ', person: 'વ્યક્તિ', event: 'પ્રસંગ' };
 export const STATUS_LABEL: Record<string, string> = { enquiry: 'પૂછપરછ', confirmed: 'કન્ફર્મ', done: 'પૂરું', cancelled: 'રદ' };
 export const MODE_LABEL: Record<string, string> = { cash: 'રોકડ', upi: 'UPI', bank: 'બેંક', cheque: 'ચેક' };
+/** Modes offered when taking money (cheque kept only to show old entries). */
+export const PAY_MODES = ['cash', 'upi', 'bank'] as const;
 export const WORK_LABEL: Record<string, string> = { received: 'મળ્યું', editing: 'ચાલુ', delivered: 'આપ્યું' };
 
 /** Calendar colours a party can take (drawn as a light tint, so text stays dark). */

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { todayIST } from '@aff/shared';
 import { useSave } from '@/lib/api';
 import type { Party } from '@/lib/hooks';
-import { DEFAULT_PARTY_COLOR, MODE_LABEL, PARTY_COLORS } from '@/lib/hooks';
+import { DEFAULT_PARTY_COLOR, MODE_LABEL, PAY_MODES, PARTY_COLORS } from '@/lib/hooks';
 import { Field, Modal, cx } from './ui';
 import { DateInput } from './DateInput';
 
@@ -89,8 +89,8 @@ export function PaymentModal({ open, partyId, bookingId, suggested, onClose }: {
           <DateInput value={f.payDate} onChange={(v) => setF({ ...f, payDate: v })} />
         </Field>
         <Field label="કેવી રીતે" className="sm:col-span-2">
-          <div className="grid grid-cols-4 gap-2">
-            {Object.entries(MODE_LABEL).map(([k, l]) => (
+          <div className="grid grid-cols-3 gap-2">
+            {PAY_MODES.map((k) => [k, MODE_LABEL[k]] as const).map(([k, l]) => (
               <button key={k} type="button" className={f.mode === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setF({ ...f, mode: k })}>
                 {l}
               </button>

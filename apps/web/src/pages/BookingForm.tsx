@@ -5,7 +5,7 @@ import { CalendarPlus, Copy, Plus, Trash2 } from 'lucide-react';
 import { addDays, bookingTotal, fmtDate, todayIST } from '@aff/shared';
 import { api, errText, qs } from '@/lib/api';
 import { toast } from '@/lib/store';
-import { MODE_LABEL, UNIT_LABEL, useItems, useParties, type Booking, type Party } from '@/lib/hooks';
+import { MODE_LABEL, PAY_MODES, UNIT_LABEL, useItems, useParties, type Booking, type Party } from '@/lib/hooks';
 import { Combo, Field, Loading, Money, cx } from '@/components/ui';
 import { DateInput } from '@/components/DateInput';
 import { PartyModal } from '@/components/Forms';
@@ -239,7 +239,7 @@ export default function BookingForm() {
             {advance > 0 && (
               <Field label="કેવી રીતે">
                 <select className="input" value={advanceMode} onChange={(e) => setAdvanceMode(e.target.value)}>
-                  {Object.entries(MODE_LABEL).map(([m, l]) => <option key={m} value={m}>{l}</option>)}
+                  {PAY_MODES.map((m) => [m, MODE_LABEL[m]] as const).map(([m, l]) => <option key={m} value={m}>{l}</option>)}
                 </select>
               </Field>
             )}
