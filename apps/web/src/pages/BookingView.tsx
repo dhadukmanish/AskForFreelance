@@ -7,6 +7,7 @@ import { api, useSave } from '@/lib/api';
 import { MODE_LABEL, STATUS_LABEL, UNIT_LABEL, WORK_LABEL, useCan, useCompany, waLink, type Booking } from '@/lib/hooks';
 import { Confirm, Loading, Money, cx } from '@/components/ui';
 import { PaymentModal } from '@/components/Forms';
+import { BookingPhotos } from '@/components/Photos';
 
 export default function BookingView() {
   const { id } = useParams();
@@ -81,6 +82,8 @@ export default function BookingView() {
           <div className="whitespace-pre-line">{b.notes}</div>
         </div>
       )}
+
+      <BookingPhotos bookingId={b.id} canEdit={allow('write')} />
 
       {b.deliveryDate && allow('write') && b.status !== 'cancelled' && (
         <div className="card p-3">

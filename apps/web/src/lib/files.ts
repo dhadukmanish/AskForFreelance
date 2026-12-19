@@ -40,3 +40,27 @@ export const fileToDataUrl = (f: File, maxW = 500): Promise<string> =>
     r.onerror = reject;
     r.readAsDataURL(f);
   });
+
+/** Shrink a phone photo to a JPEG (long side ≤ maxSide) so uploads stay small. */
+export const fileToJpeg = (f: File, maxSide = 1600, quality = 0.82): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read photo'))), 'image/jpeg', quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read photo'));
+    };
+    img.src = url;
+  });

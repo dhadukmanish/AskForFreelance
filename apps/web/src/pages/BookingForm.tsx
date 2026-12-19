@@ -9,6 +9,7 @@ import { MODE_LABEL, PAY_MODES, UNIT_LABEL, useItems, useParties, type Booking, 
 import { Combo, Field, Loading, Money, cx } from '@/components/ui';
 import { DateInput } from '@/components/DateInput';
 import { PartyModal } from '@/components/Forms';
+import { BookingPhotos, PendingPhotos, uploadPhotos } from '@/components/Photos';
 
 interface Clash { itemId: string; name: string; date: string; slot?: string; free: number; need: number; off?: boolean }
 /** One row = one day's work: date + event + venue + service + rate. A wedding is several rows. */
@@ -36,6 +37,7 @@ export default function BookingForm() {
   const [advance, setAdvance] = useState(0);
   const [advanceMode, setAdvanceMode] = useState('cash');
   const [notes, setNotes] = useState('');
+  const [newPhotos, setNewPhotos] = useState<File[]>([]);
   const [status, setStatus] = useState<'confirmed' | 'enquiry'>('confirmed');
   const [newParty, setNewParty] = useState<string | null>(null);
   const [clashes, setClashes] = useState<Clash[]>([]);
@@ -125,6 +127,7 @@ export default function BookingForm() {
       };
       const b = id ? await api.put<Booking>(`/api/bookings/${id}`, body) : await api.post<Booking>('/api/bookings', body);
       toast.success(id ? 'બુકિંગ સેવ થયું' : `બુકિંગ ${b.bookingNo} સેવ થયું`);
+      if (!id && newPhotos.length) await uploadPhotos(b.id, newPhotos);
       nav(`/bookings/${b.id}`, { replace: true });
     } catch (e) {
       toast.error(errText(e));
@@ -255,6 +258,8 @@ export default function BookingForm() {
           <textarea className="input min-h-[80px] py-2" placeholder="જેમ કે: સ્ટેજ 6 વાગ્યા સુધી તૈયાર, લાઇટ વધારે જોઈએ…" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
       </div>
+
+      {id ? <BookingPhotos bookingId={id} canEdit /> : <PendingPhotos files={newPhotos} onChange={setNewPhotos} />}
 
       <div className="fixed inset-x-0 bottom-0 z-20 space-y-2 border-t border-line bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="સ્થિતિ">

@@ -160,6 +160,21 @@ export const bookings = pgTable(
   ],
 );
 
+/** Photos attached to a booking; the file lives in UPLOAD_DIR/<tenant>/<id>.jpg */
+export const bookingPhotos = pgTable(
+  'booking_photos',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id').notNull().references(() => bookings.id, { onDelete: 'cascade' }),
+    mime: text('mime').notNull().default('image/jpeg'),
+    bytes: integer('bytes').notNull().default(0),
+    createdBy: uuid('created_by'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('booking_photos_booking_idx').on(t.bookingId)],
+);
+
 export const bookingLines = pgTable(
   'booking_lines',
   {

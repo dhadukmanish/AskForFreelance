@@ -10,6 +10,7 @@ import { nextBookingNo } from '../services/settings';
 import { availability, findClashes, getOffDays, projectAvailability, setOffDays } from '../services/availability';
 import { enqueue } from '../services/whatsapp';
 import { STARTER_ITEMS } from '../services/starter';
+import { removeBookingPhotoFiles } from './photos';
 
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 const isoQ = z.string().regex(isoRe);
@@ -284,6 +285,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
   app.delete('/api/bookings/:id', adm, async (req) => {
     const b = await loadBooking(T(req), idParam(req));
     if (b.payments.length) throw badRequest('Payments are linked to this booking — cancel it instead of deleting');
+    await removeBookingPhotoFiles(T(req), b.id);
     await db.delete(schema.bookings).where(eq(schema.bookings.id, b.id));
     await logActivity(T(req), req.auth.id, 'booking.delete', b.bookingNo);
     return { ok: true };
