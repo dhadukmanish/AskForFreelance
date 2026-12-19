@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, Copy, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Copy, IndianRupee, NotebookPen, Plus, Trash2, UserRound } from 'lucide-react';
 import { addDays, bookingTotal, fmtDate, todayIST } from '@aff/shared';
 import { api, errText, qs } from '@/lib/api';
 import { toast } from '@/lib/store';
@@ -19,6 +19,17 @@ let k = 0;
 const DAY_PARTS = ['Morning', 'Evening'];
 const PART_LABEL: Record<string, string> = { Morning: 'Morning (સવાર)', Evening: 'Evening (સાંજ)' };
 const newRow = (p: Partial<Row> = {}): Row => ({ key: ++k, date: todayIST(), event: '', venue: '', itemId: '', qty: 1, rate: 0, slot: '', ...p });
+
+/** Card title with a small coloured icon tile. */
+function Head({ icon, title, tone, right }: { icon: ReactNode; title: ReactNode; tone: string; right?: ReactNode }) {
+  return (
+    <div className="-mx-4 -mt-4 mb-3 flex items-center gap-2.5 border-b border-line bg-slate-50/80 px-4 py-2.5">
+      <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white', tone)}>{icon}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800">{title}</span>
+      {right}
+    </div>
+  );
+}
 
 export default function BookingForm() {
   const { id } = useParams();
@@ -140,8 +151,9 @@ export default function BookingForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-3 pb-24">
-      <div className="card p-4">
-        <Field label="પાર્ટી / કંપની" required>
+      <div className="card overflow-hidden p-4">
+        <Head icon={<UserRound className="h-4 w-4" />} tone="bg-indigo-600" title="પાર્ટી / કંપની" />
+        <Field label="પાર્ટી પસંદ કરો" required>
           <div className="flex gap-2">
           <div className="min-w-0 flex-1">
           <Combo<Party>
@@ -157,7 +169,7 @@ export default function BookingForm() {
           />
           </div>
           <button type="button" onClick={() => setNewParty('')} aria-label="નવી પાર્ટી ઉમેરો" title="નવી પાર્ટી ઉમેરો"
-            className="flex w-10 shrink-0 items-center justify-center self-stretch rounded bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800">
+            className="flex w-10 shrink-0 items-center justify-center self-stretch rounded-md bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800">
             <Plus className="h-5 w-5" />
           </button>
           </div>
@@ -169,10 +181,11 @@ export default function BookingForm() {
         const it = itemById.get(r.itemId);
         const bad = clashes.filter((c) => c.itemId === r.itemId && c.date === r.date && (!c.slot || c.slot === r.slot));
         return (
-          <div key={r.key} className="card space-y-2.5 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-brand-800">{i + 1}. {r.date ? fmtDate(r.date) : 'તારીખ'}{r.event && ` · ${r.event}`}</span>
-              {rows.length > 1 && <button className="btn-ghost px-1.5 text-slate-500" aria-label="આ લાઇન કાઢો" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></button>}
+          <div key={r.key} className="card space-y-2.5 overflow-hidden border-l-4 border-l-brand-600 p-4">
+            <div className="-mx-4 -mt-4 mb-1 flex items-center gap-2.5 border-b border-line bg-brand-50/70 px-4 py-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-bold text-brand-900">{r.date ? fmtDate(r.date) : 'તારીખ પસંદ કરો'}{r.event && <span className="font-medium text-slate-600"> · {r.event}</span>}</span>
+              {rows.length > 1 && <button className="rounded p-1.5 text-slate-400 hover:bg-white hover:text-red-600" aria-label="આ લાઇન કાઢો" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></button>}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Field label="તારીખ" required><DateInput value={r.date} onChange={(v) => setRow(r.key, { date: v })} /></Field>
@@ -194,7 +207,7 @@ export default function BookingForm() {
             {it && (it.kind === 'day' || (it.kind === 'slot' && it.slots.length > 0)) && (
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="સમય">
                 {[{ name: '', rate: it.rate }, ...(it.kind === 'day' ? DAY_PARTS.map((name) => ({ name, rate: 0 })) : it.slots)].map((s) => (
-                  <button key={s.name || 'all'} type="button" className={cx('rounded-full px-3 py-1.5 text-xs font-semibold', r.slot === s.name ? 'bg-brand-600 text-white' : 'bg-white ring-1 ring-slate-300')}
+                  <button key={s.name || 'all'} type="button" className={cx('rounded-full px-3.5 py-1.5 text-xs font-semibold transition', r.slot === s.name ? 'bg-brand-600 text-white shadow-sm' : 'bg-slate-50 text-slate-700 ring-1 ring-slate-300 hover:bg-white')}
                     role="radio" aria-checked={r.slot === s.name} onClick={() => setRow(r.key, { slot: s.name, rate: it.kind === 'slot' ? s.rate || it.rate : r.rate })}>
                     {s.name ? PART_LABEL[s.name] ?? s.name : 'Full Day'}
                   </button>
@@ -202,15 +215,15 @@ export default function BookingForm() {
               </div>
             )}
             {r.itemId && r.date && (bad.length ? (
-              <div className="rounded bg-[#FDE7E9] px-2.5 py-1.5 text-xs font-semibold text-[#B10E1C]">{bad[0].off ? 'આ દિવસે રજા છે' : bad[0].slot ? `${PART_LABEL[bad[0].slot] ?? bad[0].slot} બુક છે` : r.slot ? `${PART_LABEL[r.slot] ?? r.slot} બુક છે` : 'Full Day ખાલી નથી (સવાર કે સાંજ બુક છે)'}</div>
-            ) : <div className="text-xs font-semibold text-[#0E700E]">✓ ખાલી છે</div>)}
+              <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700">{bad[0].off ? 'આ દિવસે રજા છે' : bad[0].slot ? `${PART_LABEL[bad[0].slot] ?? bad[0].slot} બુક છે` : r.slot ? `${PART_LABEL[r.slot] ?? r.slot} બુક છે` : 'Full Day ખાલી નથી (સવાર કે સાંજ બુક છે)'}</div>
+            ) : <div className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">✓ ખાલી છે</div>)}
           </div>
         );
       })}
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn-secondary py-2.5" onClick={addSameDay}><Copy className="h-4 w-4" /> આ જ દિવસે બીજી સર્વિસ</button>
-        <button type="button" className="btn-secondary py-2.5" onClick={addNextDay}><CalendarPlus className="h-4 w-4" /> બીજી તારીખ ઉમેરો</button>
+        <button type="button" className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-brand-300 bg-white py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" onClick={addSameDay}><Copy className="h-4 w-4" /> આ જ દિવસે બીજી સર્વિસ</button>
+        <button type="button" className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-brand-300 bg-white py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" onClick={addNextDay}><CalendarPlus className="h-4 w-4" /> બીજી તારીખ ઉમેરો</button>
       </div>
 
       {hasProject && (
@@ -220,7 +233,8 @@ export default function BookingForm() {
       )}
 
       {/* totals */}
-      <div className="card space-y-2 p-4 text-sm">
+      <div className="card space-y-2 overflow-hidden p-4 text-sm">
+        <Head icon={<IndianRupee className="h-4 w-4" />} tone="bg-emerald-600" title="હિસાબ" />
         <div className="flex justify-between"><span className="text-slate-500">લાઇનોનો સરવાળો ({rows.length})</span><Money v={lineSum} /></div>
         <label className="flex min-h-[44px] items-center gap-2 font-semibold">
           <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={lumpSum} onChange={(e) => { setLumpSum(e.target.checked); if (e.target.checked && !lumpTotal) setLumpTotal(lineSum); }} />
@@ -248,29 +262,32 @@ export default function BookingForm() {
             )}
           </div>
         )}
-        <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><span>મારો ચાર્જ (કુલ)</span><Money v={total} /></div>
-        {(paidBefore > 0 || advance > 0) && <div className="flex justify-between text-[#0E700E]"><span>મળ્યા</span><Money v={paidBefore + (id ? 0 : advance)} /></div>}
-        <div className="flex justify-between font-bold text-[#B10E1C]"><span>બાકી</span><Money v={balance} /></div>
+        <div className="mt-1 space-y-1.5 rounded-lg bg-slate-800 p-3 text-white">
+          <div className="flex justify-between text-base font-bold"><span>કુલ ચાર્જ</span><Money v={total} /></div>
+          {(paidBefore > 0 || advance > 0) && <div className="flex justify-between text-emerald-300"><span>મળ્યા</span><Money v={paidBefore + (id ? 0 : advance)} /></div>}
+          <div className="flex justify-between border-t border-white/15 pt-1.5 font-bold text-rose-300"><span>બાકી</span><Money v={balance} /></div>
+        </div>
       </div>
 
-      <div className="card p-4">
-        <Field label="Remark / નોંધ">
+      <div className="card overflow-hidden p-4">
+        <Head icon={<NotebookPen className="h-4 w-4" />} tone="bg-amber-500" title="Remark / નોંધ" />
+        <div>
           <textarea className="input min-h-[80px] py-2" placeholder="જેમ કે: સ્ટેજ 6 વાગ્યા સુધી તૈયાર, લાઇટ વધારે જોઈએ…" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </Field>
+        </div>
       </div>
 
       {id ? <BookingPhotos bookingId={id} canEdit /> : <PendingPhotos files={newPhotos} onChange={setNewPhotos} />}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 space-y-2 border-t border-line bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+      <div className="fixed inset-x-0 bottom-0 z-20 space-y-2 border-t border-line bg-white/95 p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="સ્થિતિ">
           {(['confirmed', 'enquiry'] as const).map((st) => (
             <button key={st} type="button" role="radio" aria-checked={status === st} onClick={() => setStatus(st)}
-              className={cx('min-h-[40px] rounded border text-sm font-semibold', status === st ? (st === 'confirmed' ? 'border-[#0E700E] bg-[#E7F4E8] text-[#0B5A0B]' : 'border-[#986F0B] bg-[#FFF4CE] text-[#6B4E00]') : 'border-slate-300 bg-white text-slate-600')}>
+              className={cx('min-h-[40px] rounded-lg border text-sm font-semibold transition', status === st ? (st === 'confirmed' ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm' : 'border-orange-500 bg-orange-500 text-white shadow-sm') : 'border-slate-300 bg-white text-slate-600')}>
               {st === 'confirmed' ? '✓ Confirm' : 'Inquiry (પૂછપરછ)'}
             </button>
           ))}
         </div>
-        <button className="btn-primary w-full py-3 text-base" disabled={busy || (status === 'confirmed' && clashes.length > 0)} onClick={submit}>
+        <button className="btn-primary w-full rounded-lg bg-gradient-to-r from-brand-600 to-indigo-600 py-3 text-base shadow-fluent disabled:from-slate-400 disabled:to-slate-400" disabled={busy || (status === 'confirmed' && clashes.length > 0)} onClick={submit}>
           {status === 'confirmed' && clashes.length ? 'તારીખ ખાલી નથી' : status === 'enquiry' ? 'Inquiry સેવ કરો' : 'સેવ કરો'}
         </button>
       </div>
