@@ -10,6 +10,7 @@ import { useAuth } from './store';
 const DICT: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
   gu: {
     // booking app
+    Upcoming: 'આવનારા',
     'Booking calendar': 'બુકિંગ કેલેન્ડર',
     'Booked': 'બુક',
     'Off day': 'રજા',
@@ -134,6 +135,7 @@ const DICT: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
   },
   hi: {
     // booking app
+    Upcoming: 'आने वाली',
     'Booking calendar': 'बुकिंग कैलेंडर',
     'Booked': 'बुक',
     'Off day': 'छुट्टी',

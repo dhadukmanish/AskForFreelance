@@ -467,7 +467,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
       .innerJoin(schema.parties, eq(schema.parties.id, schema.bookings.partyId))
       .where(and(eq(schema.bookings.tenantId, t), inArray(schema.bookings.status, ['enquiry', 'hold', 'confirmed']), gte(schema.bookings.toDate, today)))
       .orderBy(asc(schema.bookings.fromDate))
-      .limit(8);
+      .limit(60);
     const paid = await bookingPaid(upcoming.map((u) => u.id));
     const upItems = upcoming.length
       ? await db

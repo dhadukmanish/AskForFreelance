@@ -85,6 +85,7 @@ function MonthHeat() {
 export default function Dashboard() {
   const role = useAuth((s) => s.session?.user.role);
   const t = useT();
+  const [tab, setTab] = useState<'confirmed' | 'enquiry' | 'hold'>('confirmed');
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<Dash>('/api/dashboard') });
   if (q.isLoading || !q.data) return <Loading />;
   const d = q.data;
@@ -140,8 +141,20 @@ export default function Dashboard() {
           <h2 className="font-semibold">{t('Upcoming bookings')}</h2>
           <Link to="/calendar" className="text-sm font-semibold text-brand-700">{t('View calendar')}</Link>
         </div>
-        {d.upcoming.length ? (
-          d.upcoming.map((b) => (
+        <div className="flex gap-1.5 border-b border-line px-3 py-2 sm:px-4" role="tablist">
+          {([['confirmed', t('Upcoming'), 'bg-indigo-600'], ['enquiry', 'Inq', 'bg-orange-500'], ['hold', 'Hold', 'bg-yellow-500']] as const).map(([k, label, on]) => {
+            const n = d.upcoming.filter((b) => b.status === k).length;
+            return (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={cx('flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition', tab === k ? `${on} text-white shadow-sm` : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}>
+                {label}
+                <span className={cx('rounded-full px-1.5 text-[11px]', tab === k ? 'bg-white/25' : 'bg-white text-slate-500')}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+        {d.upcoming.some((b) => b.status === tab) ? (
+          d.upcoming.filter((b) => b.status === tab).slice(0, 10).map((b) => (
             <Link key={b.id} to={`/bookings/${b.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-3 last:border-0 hover:bg-slate-50 sm:flex-nowrap sm:px-4">
               <div className={cx('w-12 shrink-0 rounded-lg py-1 text-center text-white', b.status === 'enquiry' ? 'bg-gradient-to-b from-orange-400 to-pink-500' : b.status === 'hold' ? 'bg-gradient-to-b from-amber-400 to-yellow-500' : 'bg-gradient-to-b from-indigo-500 to-violet-500')}>
                 <div className="text-lg font-bold leading-tight">{b.fromDate.slice(8)}</div>
@@ -175,7 +188,7 @@ export default function Dashboard() {
             </Link>
           ))
         ) : (
-          <Empty icon={<CalendarDays className="h-10 w-10" />} title={t('No bookings yet')} action={<Link to="/bookings/new" className="btn-primary">{t('Add first booking')}</Link>} />
+          <Empty icon={<CalendarDays className="h-10 w-10" />} title={tab === 'confirmed' ? t('No bookings yet') : tab === 'hold' ? 'કોઈ Hold બુકિંગ નથી' : 'કોઈ Inquiry નથી'} action={<Link to="/bookings/new" className="btn-primary">{t('Add first booking')}</Link>} />
         )}
       </div>
     </div>
