@@ -46,6 +46,7 @@ export interface MsgBooking {
   bookingNo: string;
   partyName: string;
   partyCompany?: string;
+  coupleName?: string;
   total: number;
   paid: number;
   balance: number;
@@ -68,18 +69,20 @@ export function bookingMessage(p: MsgProfile, b: MsgBooking) {
   }
   const events = b.lines.filter((l) => l.event || l.venue).map((l) => `  ・ ${fmtLong(l.date || b.fromDate)}${l.event ? ` – ${l.event}` : ''}${l.venue ? ` @ ${l.venue}` : ''}`);
   const enquiry = b.status === 'enquiry';
+  const hold = b.status === 'hold';
   return [
     head(p),
-    enquiry ? 'BOOKING ENQUIRY' : 'BOOKING CONFIRMATION',
+    enquiry ? 'BOOKING ENQUIRY' : hold ? 'DATE ON HOLD' : 'BOOKING CONFIRMATION',
     '',
     `Dear ${b.partyName}`,
     b.partyCompany ? `Studio Name :- ${b.partyCompany}` : null,
     '',
-    enquiry ? '📝 *Your Booking Enquiry Has Been Received!*' : '🎉 *Your Date Booking Has Been Successfully Confirmed!*',
+    enquiry ? '📝 *Your Booking Enquiry Has Been Received!*' : hold ? '⏳ *Your Date Is On Hold For You!*' : '🎉 *Your Date Booking Has Been Successfully Confirmed!*',
     '',
     '*📋 BOOKING DETAILS*',
     '',
     `Booking ID :- ${b.bookingNo}`,
+    b.coupleName ? `Couple :- ${b.coupleName}` : null,
     '',
     `Event Dates :- ${dates.map((d, i) => (i ? pad : '') + fmtLong(d)).join('\n')}`,
     '',

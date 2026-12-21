@@ -6,6 +6,7 @@ import { addDays, addMonths, dateRange, fmtDate, todayIST } from '@aff/shared';
 import { api, qs, useSave } from '@/lib/api';
 import { STATUS_LABEL, partyColor, useCan, useItems, type Item } from '@/lib/hooks';
 import { Loading, Money, cx } from '@/components/ui';
+import { StatusTag } from '@/components/StatusTag';
 
 interface CalBooking {
   id: string;
@@ -36,9 +37,6 @@ const MONTHS = ['જાન્યુઆરી', 'ફેબ્રુઆરી', '�
 const dow = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 const weekStart = (iso: string) => addDays(iso, -dow(iso));
 /** Light background + coloured left edge from an item colour (#RRGGBB); text stays dark. */
-/** Small colourful "Inq" tag shown before the party name of an enquiry. */
-const Inq = ({ on }: { on: boolean }) =>
-  on ? <span className="mr-1 inline-block rounded bg-gradient-to-r from-orange-500 to-pink-500 px-1 align-middle text-[9px] font-bold uppercase leading-[14px] text-white shadow-sm">Inq</span> : null;
 const tint = (hex?: string) => ({ background: `${hex ?? '#5B5FC7'}1F`, borderLeft: `3px solid ${hex ?? '#5B5FC7'}`, color: '#242424' });
 
 export default function Calendar() {
@@ -54,7 +52,7 @@ export default function Calendar() {
 
   const range = view === 'week' ? { from: weekStart(anchor), to: addDays(weekStart(anchor), 6) } : { from: `${anchor.slice(0, 7)}-01`, to: addDays(addMonths(`${anchor.slice(0, 7)}-01`, 1), -1) };
   const q = useQuery({ queryKey: ['calendar', range.from, range.to, itemId], queryFn: () => api.get<Cal>(`/api/calendar${qs({ ...range, itemId })}`) });
-  const upcoming = useQuery({ queryKey: ['calendar-upcoming'], queryFn: () => api.get<CalBooking[]>(`/api/bookings${qs({ from: today, status: 'confirmed,enquiry' })}`) });
+  const upcoming = useQuery({ queryKey: ['calendar-upcoming'], queryFn: () => api.get<CalBooking[]>(`/api/bookings${qs({ from: today, status: 'confirmed,hold,enquiry' })}`) });
   const offSave = useSave({ invalidate: ['calendar', 'avail'], success: 'સેવ થયું' });
 
   const d = q.data;
@@ -86,6 +84,12 @@ export default function Calendar() {
     const half = a.slots?.filter((x) => x.free > 0).map((x) => x.name) ?? [];
     return half.length ? `${half.join(', ')} ખાલી` : 'બુક';
   };
+  /** Days with a booking get a light wash of the first party's colour. */
+  const bookedBg = (date: string) => {
+    if (off.has(date)) return undefined;
+    const first = onDay(date)[0];
+    return first ? { background: `${partyColor(first.color)}24` } : undefined;
+  };
   const tone = (date: string) => {
     if (off.has(date)) return 'bg-slate-200/70';
     if (!item || isProject) return 'bg-white';
@@ -101,8 +105,8 @@ export default function Calendar() {
   const newAt = (date: string) => nav(`/bookings/new${qs({ date, item: itemId })}`);
 
   const chip = (b: CalBooking, date: string) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', view === 'month' ? 'line-clamp-2 break-words' : 'truncate', b.status === 'enquiry' && 'border border-dashed border-orange-400')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
-      <Inq on={b.status === 'enquiry'} /><span className="font-semibold">{b.partyName}</span>
+    <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', view === 'month' ? 'line-clamp-2 break-words' : 'truncate', b.status === 'enquiry' && 'border border-dashed border-orange-400', b.status === 'hold' && 'border border-dashed border-yellow-500')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
+      <StatusTag status={b.status} /><span className="font-semibold">{b.partyName}</span>
       {view === 'week' && <span className="block truncate text-slate-600">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</span>}
       {view === 'month' && b.fromDate !== b.toDate && date === b.fromDate && <span className="text-slate-500"> →{fmtDate(b.toDate).slice(0, 5)}</span>}
     </Link>
@@ -123,7 +127,7 @@ export default function Calendar() {
           <Link key={b.id} to={`/bookings/${b.id}`} className="flex gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-slate-50">
             <span className="w-1 shrink-0 rounded" style={{ background: partyColor(b.color) }} />
             <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold"><Inq on={b.status === 'enquiry'} />{b.partyName}</div>
+              <div className="truncate font-semibold"><StatusTag status={b.status} />{b.partyName}</div>
               <div className="truncate text-xs text-slate-500">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</div>
               <div className="truncate text-xs text-slate-500">{b.no} · {b.deliveryDate ? `આપવાનું ${fmtDate(b.deliveryDate)}` : `${fmtDate(b.fromDate)}${b.toDate !== b.fromDate ? ` – ${fmtDate(b.toDate)}` : ''}`} · {STATUS_LABEL[b.status]}</div>
             </div>
@@ -202,7 +206,7 @@ export default function Calendar() {
             <div className="card overflow-hidden">
               <div className="grid lg:grid-cols-7">
                 {cells.map((c) => c && (
-                  <div key={c} onClick={() => setSel(c)} className={cx('flex min-h-[64px] cursor-pointer gap-3 border-b border-line p-2 lg:min-h-[340px] lg:flex-col lg:gap-1.5 lg:border-b-0 lg:border-r', tone(c), sel === c && 'ring-2 ring-inset ring-brand-600')}>
+                  <div key={c} onClick={() => setSel(c)} style={tone(c) === 'bg-white' ? bookedBg(c) : undefined} className={cx('flex min-h-[64px] cursor-pointer gap-3 border-b border-line p-2 lg:min-h-[340px] lg:flex-col lg:gap-1.5 lg:border-b-0 lg:border-r', tone(c), sel === c && 'ring-2 ring-inset ring-brand-600')}>
                     <div className="w-14 shrink-0 lg:w-auto">
                       <div className="text-[11px] text-slate-500">{WEEK[dow(c)]}</div>
                       <div className={cx('text-lg font-bold leading-tight', c === today && 'text-brand-700')}>{Number(c.slice(8))}</div>
@@ -221,7 +225,7 @@ export default function Calendar() {
                   if (!c) return <span key={`b${i}`} />;
                   const list = onDay(c);
                   return (
-                    <div key={c} onClick={() => setSel(c)} onDoubleClick={() => !off.has(c) && allow('write') && newAt(c)}
+                    <div key={c} onClick={() => setSel(c)} onDoubleClick={() => !off.has(c) && allow('write') && newAt(c)} style={tone(c) === 'bg-white' ? bookedBg(c) : undefined}
                       className={cx('cursor-pointer rounded border border-line p-1 text-left h-12 sm:h-14 lg:h-[104px]', tone(c), sel === c && 'ring-2 ring-brand-600 ring-offset-1')}>
                       <div className="flex items-start justify-between">
                         <span className={cx('text-xs font-semibold sm:text-sm', c === today && 'rounded bg-brand-600 px-1.5 text-white')}>{Number(c.slice(8))}</span>
@@ -272,7 +276,7 @@ export default function Calendar() {
             {(upcoming.data ?? []).slice(0, 8).map((b) => (
               <Link key={b.id} to={`/bookings/${b.id}`} className="block px-3 py-1.5 hover:bg-slate-50">
                 <div className="rounded px-2 py-1.5" style={tint(partyColor((b as CalBooking & { partyColor?: string }).partyColor))}>
-                  <div className="truncate text-sm font-semibold"><Inq on={b.status === 'enquiry'} />{b.partyName}</div>
+                  <div className="truncate text-sm font-semibold"><StatusTag status={b.status} />{b.partyName}</div>
                   <div className="truncate text-[11px] text-slate-600">{fmtDate(b.fromDate)}{b.toDate !== b.fromDate && ` – ${fmtDate(b.toDate)}`}{b.venue && ` · ${b.venue}`}</div>
                 </div>
               </Link>

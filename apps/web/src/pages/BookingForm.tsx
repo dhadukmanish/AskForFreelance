@@ -23,7 +23,7 @@ const newRow = (p: Partial<Row> = {}): Row => ({ key: ++k, date: todayIST(), eve
 /** Card title with a small coloured icon tile. */
 function Head({ icon, title, tone, right }: { icon: ReactNode; title: ReactNode; tone: string; right?: ReactNode }) {
   return (
-    <div className={cx('-mx-4 -mt-4 mb-3 flex items-center gap-2.5 bg-gradient-to-r px-4 py-2.5 text-white', tone)}>
+    <div className={cx('-mx-4 -mt-4 mb-3 flex items-center gap-2.5 rounded-t-[inherit] bg-gradient-to-r px-4 py-2.5 text-white', tone)}>
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/20">{icon}</span>
       <span className="min-w-0 flex-1 truncate text-sm font-bold">{title}</span>
       {right}
@@ -49,7 +49,10 @@ export default function BookingForm() {
   const [advanceMode, setAdvanceMode] = useState('cash');
   const [notes, setNotes] = useState('');
   const [newPhotos, setNewPhotos] = useState<File[]>([]);
-  const [status, setStatus] = useState<'confirmed' | 'enquiry'>('confirmed');
+  const [status, setStatus] = useState<'confirmed' | 'hold' | 'enquiry'>('confirmed');
+  const [coupleName, setCoupleName] = useState('');
+  const [dataDelivered, setDataDelivered] = useState(false);
+  const [dataSize, setDataSize] = useState('');
   const [newParty, setNewParty] = useState<string | null>(null);
   const [clashes, setClashes] = useState<Clash[]>([]);
   const [busy, setBusy] = useState(false);
@@ -65,7 +68,10 @@ export default function BookingForm() {
     setExtra(b.extraCharges);
     setDiscount(b.discount);
     setNotes(b.notes);
-    setStatus(b.status === 'enquiry' ? 'enquiry' : 'confirmed');
+    setStatus(b.status === 'enquiry' || b.status === 'hold' ? b.status : 'confirmed');
+    setCoupleName(b.coupleName ?? '');
+    setDataDelivered(!!b.dataDelivered);
+    setDataSize(b.dataSize ?? '');
   }, [existing.data]);
 
   const itemById = useMemo(() => new Map((items.data ?? []).map((i) => [i.id, i])), [items.data]);
@@ -131,6 +137,9 @@ export default function BookingForm() {
         lumpSum,
         lumpTotal,
         notes,
+        coupleName,
+        dataDelivered,
+        dataSize: dataDelivered ? dataSize : '',
         deliveryDate: hasProject ? deliveryDate : null,
         advance,
         advanceMode,
@@ -151,7 +160,7 @@ export default function BookingForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-3 pb-24">
-      <div className="card overflow-hidden p-4">
+      <div className="card relative z-10 p-4">
         <Head icon={<UserRound className="h-4 w-4" />} tone="from-indigo-600 to-blue-500" title="પાર્ટી / કંપની" />
         <Field label="પાર્ટી પસંદ કરો" required>
           <div className="flex gap-2">
@@ -173,6 +182,9 @@ export default function BookingForm() {
             <Plus className="h-5 w-5" />
           </button>
           </div>
+        </Field>
+        <Field label="Couple નું નામ" className="mt-3">
+          <input className="input" autoComplete="off" placeholder="જેમ કે: રાહુલ & પ્રિયા (ઇચ્છા હોય તો)" value={coupleName} onChange={(e) => setCoupleName(e.target.value)} />
         </Field>
       </div>
 
@@ -251,15 +263,14 @@ export default function BookingForm() {
           </div>
         )}
         {!id && (
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="એડવાન્સ મળ્યું ₹"><input className="input" inputMode="decimal" value={advance || ''} onChange={(e) => setAdvance(Number(e.target.value) || 0)} /></Field>
-            {advance > 0 && (
-              <Field label="કેવી રીતે">
-                <select className="input" value={advanceMode} onChange={(e) => setAdvanceMode(e.target.value)}>
-                  {PAY_MODES.map((m) => [m, MODE_LABEL[m]] as const).map(([m, l]) => <option key={m} value={m}>{l}</option>)}
-                </select>
-              </Field>
-            )}
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+            <div className="mb-1.5 text-xs font-bold text-emerald-800">એડવાન્સ મળ્યું (ઇચ્છા હોય તો)</div>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <input className="input bg-white text-base font-semibold" inputMode="decimal" placeholder="₹ 0" value={advance || ''} onChange={(e) => setAdvance(Number(e.target.value) || 0)} aria-label="એડવાન્સ ₹" />
+              <select className="input w-28 bg-white" value={advanceMode} onChange={(e) => setAdvanceMode(e.target.value)} aria-label="કેવી રીતે">
+                {PAY_MODES.map((m) => [m, MODE_LABEL[m]] as const).map(([m, l]) => <option key={m} value={m}>{l}</option>)}
+              </select>
+            </div>
           </div>
         )}
         <div className="mt-1 space-y-1.5 rounded-lg bg-slate-800 p-3 text-white">
@@ -276,19 +287,31 @@ export default function BookingForm() {
         </div>
       </div>
 
+      <div className="card p-4">
+        <label className="flex min-h-[40px] items-center gap-2.5 text-sm font-semibold">
+          <input type="checkbox" className="h-5 w-5 accent-emerald-600" checked={dataDelivered} onChange={(e) => setDataDelivered(e.target.checked)} />
+          Data Delivered (ડેટા આપી દીધો)
+        </label>
+        {dataDelivered && (
+          <Field label="Data size" className="mt-2">
+            <input className="input" autoComplete="off" placeholder="જેમ કે: 250 GB, 2 Pendrive" value={dataSize} onChange={(e) => setDataSize(e.target.value)} />
+          </Field>
+        )}
+      </div>
+
       {id ? <BookingPhotos bookingId={id} canEdit /> : <PendingPhotos files={newPhotos} onChange={setNewPhotos} />}
 
       <div className="fixed inset-x-0 bottom-0 z-20 space-y-2 border-t border-line bg-white/95 p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="સ્થિતિ">
-          {(['confirmed', 'enquiry'] as const).map((st) => (
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="સ્થિતિ">
+          {(['confirmed', 'hold', 'enquiry'] as const).map((st) => (
             <button key={st} type="button" role="radio" aria-checked={status === st} onClick={() => setStatus(st)}
-              className={cx('min-h-[40px] rounded-lg border text-sm font-semibold transition', status === st ? (st === 'confirmed' ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm' : 'border-orange-500 bg-orange-500 text-white shadow-sm') : 'border-slate-300 bg-white text-slate-600')}>
-              {st === 'confirmed' ? '✓ Confirm' : 'Inquiry (પૂછપરછ)'}
+              className={cx('min-h-[40px] rounded-lg border text-sm font-semibold transition', status === st ? (st === 'confirmed' ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm' : st === 'hold' ? 'border-yellow-500 bg-yellow-500 text-white shadow-sm' : 'border-orange-500 bg-orange-500 text-white shadow-sm') : 'border-slate-300 bg-white text-slate-600')}>
+              {st === 'confirmed' ? '✓ Confirm' : st === 'hold' ? '⏳ Hold' : 'Inquiry'}
             </button>
           ))}
         </div>
-        <button className="btn-primary w-full rounded-lg bg-gradient-to-r from-brand-600 to-indigo-600 py-3 text-base shadow-fluent disabled:from-slate-400 disabled:to-slate-400" disabled={busy || (status === 'confirmed' && clashes.length > 0)} onClick={submit}>
-          {status === 'confirmed' && clashes.length ? 'તારીખ ખાલી નથી' : status === 'enquiry' ? 'Inquiry સેવ કરો' : 'સેવ કરો'}
+        <button className="btn-primary w-full rounded-lg bg-gradient-to-r from-brand-600 to-indigo-600 py-3 text-base shadow-fluent disabled:from-slate-400 disabled:to-slate-400" disabled={busy || (status !== 'enquiry' && clashes.length > 0)} onClick={submit}>
+          {status !== 'enquiry' && clashes.length ? 'તારીખ ખાલી નથી' : status === 'enquiry' ? 'Inquiry સેવ કરો' : status === 'hold' ? 'Hold સેવ કરો' : 'સેવ કરો'}
         </button>
       </div>
       <datalist id="dl-event">{(sugg.data?.events ?? []).map((v) => <option key={v} value={v} />)}</datalist>

@@ -17,8 +17,13 @@ export async function setOffDays(tenantId: string, days: OffDay[]) {
 const isOff = (off: OffDay[], date: string, itemId: string) => off.some((o) => o.date === date && (!o.itemId || o.itemId === itemId));
 
 type Item = typeof schema.items.$inferSelect;
-/** Statuses that hold stock. An enquiry never blocks a date. */
-const HOLDING = dsql`b.status IN ('confirmed','done')`;
+/** Statuses that hold stock (hold = date kept for the client). An enquiry never blocks a date. */
+const HOLDING = dsql`b.status IN ('confirmed','hold','done')`;
+
+/** Firm setting: Morning / Evening can still be booked over a Full Day booking. */
+export async function partOverFull(tenantId: string, tx: Tx | typeof db = db) {
+  return Boolean((await getSetting<{ allowPartOverFull?: boolean }>(tenantId, 'company', tx)).allowPartOverFull);
+}
 
 export interface UseRow { date: string; itemId: string; slot: string; used: number }
 
@@ -79,14 +84,16 @@ export async function availability(tenantId: string, item: Item, from: string, t
   const use = await usage(tenantId, from, to, [item.id]);
   const off = await getOffDays(tenantId);
   const names = slotNames(item);
+  const overFull = item.kind === 'day' && (await partOverFull(tenantId));
   return dateRange(from, to).map((date) => {
     if (isOff(off, date, item.id)) return { date, free: 0, off: true, ...(names.length ? { slots: names.map((name) => ({ name, free: 0 })) } : {}) };
     const today = use.filter((u) => u.date === date);
     if (names.length) {
       // A full-day booking (slot '') takes every slot; a slot booking leaves the others open.
       const whole = today.filter((u) => !u.slot).reduce((s, u) => s + u.used, 0);
-      const sl = names.map((name) => ({ name, free: Math.max(0, item.stockQty - whole - today.filter((u) => u.slot === name).reduce((a, u) => a + u.used, 0)) }));
-      return { date, free: Math.min(...sl.map((x) => x.free)), slots: sl };
+      const sl = names.map((name) => ({ name, free: Math.max(0, item.stockQty - (overFull ? 0 : whole) - today.filter((u) => u.slot === name).reduce((a, u) => a + u.used, 0)) }));
+      // overFull: parts ignore the full-day booking, and a full day only needs no other full day
+      return { date, free: overFull ? Math.max(0, item.stockQty - whole) : Math.min(...sl.map((x) => x.free)), slots: sl };
     }
     return { date, free: Math.max(0, item.stockQty - today.reduce((s, u) => s + u.used, 0)) };
   });
@@ -121,6 +128,7 @@ export async function findClashes(
   const byId = new Map(items.map((i) => [i.id, i]));
   const use = await usage(tenantId, b.fromDate, b.toDate, itemIds, excludeBookingId, tx);
   const off = await getOffDays(tenantId, tx);
+  const overFull = await partOverFull(tenantId, tx);
   const out: Clash[] = [];
   for (const id of itemIds) {
     const item = byId.get(id);
@@ -156,6 +164,15 @@ export async function findClashes(
         const need = lines.reduce((a, l) => a + l.qty, 0);
         const taken = today.reduce((a, u) => a + u.used, 0);
         if (taken + need > item.stockQty) out.push({ itemId: id, name: item.name, date, free: Math.max(0, item.stockQty - taken), need });
+        continue;
+      }
+      if (overFull && item.kind === 'day') {
+        // Full Day and half days are checked on their own: a half day may sit on a full-day booking.
+        if (needWhole && whole + needWhole > item.stockQty) out.push({ itemId: id, name: item.name, date, slot: '', free: Math.max(0, item.stockQty - whole), need: needWhole });
+        for (const part of parts) {
+          const needPart = lines.filter((l) => l.slot === part).reduce((a, l) => a + l.qty, 0);
+          if (needPart && useOf(part) + needPart > item.stockQty) out.push({ itemId: id, name: item.name, date, slot: part, free: Math.max(0, item.stockQty - useOf(part)), need: needPart });
+        }
         continue;
       }
       // Every part must hold: full day (whole + needWhole) + that part's own bookings.

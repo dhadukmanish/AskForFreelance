@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql as dsql } from 'drizzle-orm';
-import { addDays, addMonths, bookingSchema, bookingTotal, fmtDate, itemSchema, partySchema, paymentSchema, todayIST } from '@aff/shared';
+import { addDays, addMonths, bookingSchema, bookingTotal, fillTemplate, fmtDate, itemSchema, money, partySchema, paymentSchema, todayIST } from '@aff/shared';
 import { db, schema, type Tx } from '../db/client';
 import { HttpError, badRequest, notFound } from '../lib/errors';
 import { parse } from '../lib/validate';
 import { like, logActivity } from '../lib/util';
-import { nextBookingNo } from '../services/settings';
+import { getSetting, nextBookingNo, waTemplates, type WaStored } from '../services/settings';
 import { availability, findClashes, getOffDays, projectAvailability, setOffDays } from '../services/availability';
 import { enqueue } from '../services/whatsapp';
 import { STARTER_ITEMS } from '../services/starter';
@@ -61,6 +61,50 @@ async function loadBooking(tenantId: string, id: string) {
   const payments = await db.select().from(schema.payments).where(eq(schema.payments.bookingId, id)).orderBy(asc(schema.payments.payDate));
   const paid = payments.reduce((s, p) => s + p.amount, 0);
   return { ...b, party, lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, kind: l.kind, unit: l.unit })), payments, paid, balance: Math.round((b.total - paid) * 100) / 100 };
+}
+
+/**
+ * After a payment: the receipt text (Settings → WhatsApp → payment template) with what is still due.
+ * Sent through the WhatsApp API when "send on payment" is on; otherwise the app offers a wa.me link.
+ */
+async function paymentWhatsapp(tenantId: string, p: typeof schema.payments.$inferSelect) {
+  const party = await ownParty(tenantId, p.partyId);
+  let amount: number, paid: number, bookingNo = '';
+  if (p.bookingId) {
+    const b = await loadBooking(tenantId, p.bookingId);
+    amount = b.total;
+    paid = b.paid;
+    bookingNo = b.bookingNo;
+  } else {
+    const bal = (await partyBalances(tenantId, [party.id])).get(party.id);
+    amount = bal?.billed ?? 0;
+    paid = bal?.paid ?? 0;
+  }
+  const company = await getSetting<{ name?: string; phone?: string }>(tenantId, 'company');
+  const wa = await getSetting<WaStored>(tenantId, 'whatsapp');
+  const MODE: Record<string, string> = { cash: 'રોકડ', upi: 'UPI', bank: 'બેંક', cheque: 'ચેક' };
+  const text = fillTemplate(waTemplates(wa).payment, {
+    party: party.name,
+    company: company.name ?? '',
+    phone: company.phone ?? '',
+    booking_no: bookingNo ? `બુકિંગ: ${bookingNo}` : '',
+    payment_amount: money(p.amount),
+    payment_mode: MODE[p.mode] ?? p.mode,
+    amount: money(amount),
+    paid: money(paid),
+    balance: money(Math.round((amount - paid) * 100) / 100),
+  }).replace(/\n{3,}/g, '\n\n');
+  const mobile = party.whatsapp || party.mobile || '';
+  let sent = false;
+  if (wa.autoOnPayment && mobile) {
+    try {
+      await enqueue(tenantId, { eventType: 'PAYMENT', to: mobile, message: text, refId: p.id });
+      sent = true;
+    } catch {
+      sent = false;
+    }
+  }
+  return { sent, text, mobile };
 }
 
 export default async function bookingRoutes(app: FastifyInstance) {
@@ -218,7 +262,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     if (items.length !== new Set(body.lines.map((l) => l.itemId)).size) throw badRequest('Unknown item in booking');
     const total = bookingTotal(body);
     return db.transaction(async (tx) => {
-      if (body.status === 'confirmed' || body.status === 'done') {
+      if (body.status !== 'enquiry' && body.status !== 'cancelled') {
         const clashes = await findClashes(tenantId, body, id, tx);
         if (clashes.length) {
           const c = clashes[0];
@@ -241,6 +285,9 @@ export default async function bookingRoutes(app: FastifyInstance) {
         deliveryDate: body.deliveryDate ?? null,
         workStatus: body.workStatus,
         notes: body.notes,
+        coupleName: body.coupleName,
+        dataDelivered: body.dataDelivered,
+        dataSize: body.dataDelivered ? body.dataSize : '',
         total,
         updatedAt: new Date(),
       };
@@ -273,9 +320,10 @@ export default async function bookingRoutes(app: FastifyInstance) {
     return loadBooking(T(req), b.id);
   });
   app.post('/api/bookings/:id/status', pre, async (req) => {
-    const { status, workStatus } = parse(z.object({ status: z.enum(['enquiry', 'confirmed', 'done', 'cancelled']).optional(), workStatus: z.enum(['', 'received', 'editing', 'delivered']).optional() }), req.body);
+    const { status, workStatus } = parse(z.object({ status: z.enum(['enquiry', 'hold', 'confirmed', 'done', 'cancelled']).optional(), workStatus: z.enum(['', 'received', 'editing', 'delivered']).optional() }), req.body);
     const b = await loadBooking(T(req), idParam(req));
-    if ((status === 'confirmed' || status === 'done') && b.status !== 'confirmed' && b.status !== 'done') {
+    const blocks = (s?: string) => s === 'confirmed' || s === 'done' || s === 'hold';
+    if (blocks(status) && !blocks(b.status)) {
       const clashes = await findClashes(T(req), { ...b, lines: b.lines.map((l) => ({ itemId: l.itemId, qty: l.qty, slot: l.slot, date: l.lineDate })) }, b.id);
       if (clashes.length) throw new HttpError(409, `${clashes[0].name}: ${fmtDate(clashes[0].date)} — ખાલી નથી`, { clashes });
     }
@@ -316,7 +364,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
       if (!b || b.partyId !== body.partyId) throw badRequest('Booking does not belong to this party');
     }
     const [row] = await db.insert(schema.payments).values({ ...body, bookingId: body.bookingId ?? null, tenantId: T(req) }).returning();
-    return row;
+    return { ...row, wa: await paymentWhatsapp(T(req), row) };
   });
   app.delete('/api/payments/:id', adm, async (req) => {
     const [p] = await db.delete(schema.payments).where(and(eq(schema.payments.id, idParam(req)), eq(schema.payments.tenantId, T(req)))).returning();
@@ -417,10 +465,17 @@ export default async function bookingRoutes(app: FastifyInstance) {
       .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, deliveryDate: schema.bookings.deliveryDate, status: schema.bookings.status, total: schema.bookings.total, partyName: schema.parties.name, venue: schema.bookings.venue })
       .from(schema.bookings)
       .innerJoin(schema.parties, eq(schema.parties.id, schema.bookings.partyId))
-      .where(and(eq(schema.bookings.tenantId, t), inArray(schema.bookings.status, ['enquiry', 'confirmed']), gte(schema.bookings.toDate, today)))
+      .where(and(eq(schema.bookings.tenantId, t), inArray(schema.bookings.status, ['enquiry', 'hold', 'confirmed']), gte(schema.bookings.toDate, today)))
       .orderBy(asc(schema.bookings.fromDate))
       .limit(8);
     const paid = await bookingPaid(upcoming.map((u) => u.id));
+    const upItems = upcoming.length
+      ? await db
+          .selectDistinct({ bookingId: schema.bookingLines.bookingId, name: schema.items.name, color: schema.items.color })
+          .from(schema.bookingLines)
+          .innerJoin(schema.items, eq(schema.items.id, schema.bookingLines.itemId))
+          .where(inArray(schema.bookingLines.bookingId, upcoming.map((u) => u.id)))
+      : [];
     const [{ items }] = await db.select({ items: dsql<number>`count(*)::int` }).from(schema.items).where(eq(schema.items.tenantId, t));
     const [tot] = await db.execute<{ booked: number; received: number }>(dsql`
       SELECT coalesce((SELECT sum(total) FROM bookings WHERE tenant_id = ${t} AND status <> 'cancelled'), 0)::float booked,
@@ -431,7 +486,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
       outstanding: o?.outstanding ?? 0,
       outstandingParties: o?.parties ?? 0,
       todayCount: upcoming.filter((u) => u.fromDate <= today && u.toDate >= today).length,
-      upcoming: upcoming.map((u) => ({ ...u, paid: paid.get(u.id) ?? 0, balance: Math.round((u.total - (paid.get(u.id) ?? 0)) * 100) / 100 })),
+      upcoming: upcoming.map((u) => ({ ...u, items: upItems.filter((x) => x.bookingId === u.id).map((x) => ({ name: x.name, color: x.color })), paid: paid.get(u.id) ?? 0, balance: Math.round((u.total - (paid.get(u.id) ?? 0)) * 100) / 100 })),
       needsOnboarding: items === 0,
       totalBooked: tot?.booked ?? 0,
       totalReceived: tot?.received ?? 0,

@@ -44,7 +44,10 @@ export interface Booking {
   toDate: string;
   venue: string;
   event: string;
-  status: 'enquiry' | 'confirmed' | 'done' | 'cancelled';
+  status: 'enquiry' | 'hold' | 'confirmed' | 'done' | 'cancelled';
+  coupleName?: string;
+  dataDelivered?: boolean;
+  dataSize?: string;
   guests: number;
   extraCharges: number;
   discount: number;
@@ -78,7 +81,7 @@ export function useCan() {
 
 export const KIND_LABEL: Record<ItemKind, string> = { day: 'દિવસ પ્રમાણે', slot: 'Slot પ્રમાણે', project: 'Project' };
 export const UNIT_LABEL: Record<string, string> = { day: 'દિવસ', hour: 'કલાક', piece: 'નંગ', person: 'વ્યક્તિ', event: 'પ્રસંગ' };
-export const STATUS_LABEL: Record<string, string> = { enquiry: 'પૂછપરછ', confirmed: 'કન્ફર્મ', done: 'પૂરું', cancelled: 'રદ' };
+export const STATUS_LABEL: Record<string, string> = { enquiry: 'પૂછપરછ', hold: 'હોલ્ડ', confirmed: 'કન્ફર્મ', done: 'પૂરું', cancelled: 'રદ' };
 export const MODE_LABEL: Record<string, string> = { cash: 'રોકડ', upi: 'UPI', bank: 'બેંક', cheque: 'ચેક' };
 /** Modes offered when taking money (cheque kept only to show old entries). */
 export const PAY_MODES = ['cash', 'upi', 'bank'] as const;

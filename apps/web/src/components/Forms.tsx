@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { todayIST } from '@aff/shared';
 import { useSave } from '@/lib/api';
 import type { Party } from '@/lib/hooks';
-import { DEFAULT_PARTY_COLOR, MODE_LABEL, PAY_MODES, PARTY_COLORS } from '@/lib/hooks';
+import { DEFAULT_PARTY_COLOR, MODE_LABEL, PAY_MODES, PARTY_COLORS, waLink } from '@/lib/hooks';
 import { Field, Modal, cx } from './ui';
 import { DateInput } from './DateInput';
+import { toast } from '@/lib/store';
 
 const emptyParty = { name: '', company: '', mobile: '', whatsapp: '', city: '', gstin: '', notes: '', color: '', isActive: true };
 
@@ -66,10 +67,35 @@ export function PartyModal({ open, value, onClose, onSaved }: { open: boolean; v
 /** Receive a payment for a party (optionally against one booking). */
 export function PaymentModal({ open, partyId, bookingId, suggested, onClose }: { open: boolean; partyId: string; bookingId?: string | null; suggested?: number; onClose: () => void }) {
   const [f, setF] = useState({ payDate: todayIST(), amount: '', mode: 'cash', note: '' });
+  /** After saving: the receipt for the party (sent by API, or ready to open in WhatsApp). */
+  const [done, setDone] = useState<{ sent: boolean; text: string; mobile: string } | null>(null);
   useEffect(() => {
-    if (open) setF({ payDate: todayIST(), amount: suggested && suggested > 0 ? String(suggested) : '', mode: 'cash', note: '' });
+    if (open) {
+      setF({ payDate: todayIST(), amount: suggested && suggested > 0 ? String(suggested) : '', mode: 'cash', note: '' });
+      setDone(null);
+    }
   }, [open, suggested]);
-  const save = useSave({ invalidate: ['parties', 'bookings', 'booking', 'payments', 'ledger', 'dashboard'], success: 'પેમેન્ટ સેવ થયું', onSuccess: onClose });
+  const save = useSave<{ wa?: { sent: boolean; text: string; mobile: string } }>({
+    invalidate: ['parties', 'bookings', 'booking', 'payments', 'ledger', 'dashboard'],
+    success: 'પેમેન્ટ સેવ થયું',
+    onSuccess: (d) => {
+      if (d.wa?.sent) toast.success('પાર્ટીને WhatsApp મોકલ્યો');
+      if (d.wa && !d.wa.sent && d.wa.mobile) setDone(d.wa);
+      else onClose();
+    },
+  });
+  if (done)
+    return (
+      <Modal open={open} onClose={onClose} title="પેમેન્ટ સેવ થયું ✓"
+        footer={<>
+          <button className="btn-secondary" onClick={onClose}>બંધ કરો</button>
+          <a className="btn-wa" href={waLink(done.mobile, done.text)} target="_blank" rel="noreferrer" onClick={onClose}>WhatsApp પર મોકલો</a>
+        </>}>
+        <div className="mb-2 text-sm text-slate-600">પાર્ટીને આ મેસેજ મોકલો:</div>
+        <pre className="whitespace-pre-wrap rounded-lg bg-emerald-50 p-3 font-sans text-sm text-slate-800 ring-1 ring-emerald-200">{done.text}</pre>
+        <div className="mt-2 text-[11px] text-slate-500">Settings → WhatsApp માં API ચાલુ કરી "પેમેન્ટ મળે ત્યારે રસીદ મોકલો" on કરશો તો આ મેસેજ જાતે જ જશે. મેસેજનું format પણ ત્યાંથી બદલાય.</div>
+      </Modal>
+    );
   return (
     <Modal
       open={open}

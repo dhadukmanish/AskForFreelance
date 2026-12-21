@@ -80,7 +80,7 @@ export const WA_PLACEHOLDERS = ['party', 'company', 'booking_no', 'from', 'to', 
 /** Default WhatsApp messages (Gujarati). {placeholders} are filled by fillTemplate. */
 export const DEFAULT_WA_TEMPLATES = {
   booking: 'નમસ્તે {party},\n\nતમારું બુકિંગ *{booking_no}* કન્ફર્મ છે.\nતારીખ: {from} થી {to}\n{items}\nકુલ: *{amount}*  ·  મળ્યા: {paid}  ·  બાકી: *{balance}*\n\nઆભાર,\n{company}',
-  payment: 'નમસ્તે {party},\n\n*{payment_amount}* ({payment_mode}) મળ્યા, આભાર.\nહવે બાકી: *{balance}*\n\n{company}',
+  payment: 'નમસ્તે {party},\n\n✅ *{payment_amount}* ({payment_mode}) મળ્યા, આભાર 🙏\n{booking_no}\n\nકુલ રકમ: {amount}\nકુલ મળ્યા: {paid}\n*હવે બાકી: {balance}*\n\n{company}',
   reminder: 'નમસ્તે {party},\n\nબુકિંગ {booking_no} ({from}) ના *{balance}* બાકી છે. અનુકૂળતાએ ચૂકવી દેશો.\n\n{company}',
   availability: 'નમસ્તે,\n{company} – {month}\n{item} માટે ખાલી તારીખો:\n*{dates}*\n\nબુકિંગ માટે કૉલ/WhatsApp: {phone}',
 };

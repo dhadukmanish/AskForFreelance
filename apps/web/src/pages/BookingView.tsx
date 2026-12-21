@@ -30,6 +30,7 @@ export default function BookingView() {
     bookingNo: b.bookingNo,
     partyName: p.name,
     partyCompany: p.company,
+    coupleName: b.coupleName,
     total: b.total,
     paid: b.paid,
     balance: b.balance,
@@ -49,8 +50,10 @@ export default function BookingView() {
               {b.deliveryDate ? <>આપવાની તારીખ <b>{fmtDate(b.deliveryDate)}</b></> : <>{fmtDate(b.fromDate)}{b.toDate !== b.fromDate && <> થી {fmtDate(b.toDate)}</>}</>}
               {(b.event || b.venue) && <> · {[b.event, b.venue].filter(Boolean).join(', ')}</>}
             </div>
+            {b.coupleName && <div className="mt-0.5 text-sm">💑 <b>{b.coupleName}</b></div>}
+            {b.dataDelivered && <div className="mt-1 inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">✓ Data delivered{b.dataSize && ` · ${b.dataSize}`}</div>}
           </div>
-          <span className={cx('rounded px-2 py-0.5 text-xs font-semibold', b.status === 'cancelled' ? 'bg-slate-200 text-slate-600' : b.status === 'enquiry' ? 'bg-amber-100 text-amber-900' : 'bg-brand-50 text-brand-800')}>{STATUS_LABEL[b.status]}</span>
+          <span className={cx('rounded px-2 py-0.5 text-xs font-semibold', b.status === 'cancelled' ? 'bg-slate-200 text-slate-600' : b.status === 'enquiry' ? 'bg-orange-100 text-orange-800' : b.status === 'hold' ? 'bg-yellow-100 text-yellow-900' : 'bg-brand-50 text-brand-800')}>{STATUS_LABEL[b.status]}</span>
         </div>
       </div>
 
@@ -101,7 +104,7 @@ export default function BookingView() {
         <a className={cx('btn-wa py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, msg)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp ખોલો</a>
         <button className="btn-secondary py-2.5" disabled={!to || send.isPending} onClick={() => send.mutate({ method: 'post', url: '/api/whatsapp/send', body: { to, message: msg, eventType: 'BOOKING', refId: b.id } })}><Send className="h-4 w-4" /> API થી મોકલો</button>
         {allow('write') && b.status !== 'cancelled' && <Link to={`/bookings/${b.id}/edit`} className="btn-secondary py-2.5"><Pencil className="h-4 w-4" /> બદલો</Link>}
-        {allow('write') && b.status === 'enquiry' && <button className="btn-secondary py-2.5" onClick={() => status.mutate({ method: 'post', url: `/api/bookings/${b.id}/status`, body: { status: 'confirmed' } })}>કન્ફર્મ કરો</button>}
+        {allow('write') && (b.status === 'enquiry' || b.status === 'hold') && <button className="btn-secondary py-2.5" onClick={() => status.mutate({ method: 'post', url: `/api/bookings/${b.id}/status`, body: { status: 'confirmed' } })}>કન્ફર્મ કરો</button>}
       </div>
 
       {b.payments && b.payments.length > 0 && (

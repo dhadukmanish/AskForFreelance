@@ -6,7 +6,7 @@ import { api, errText } from '@/lib/api';
 import { useCompany } from '@/lib/hooks';
 import { fileToDataUrl } from '@/lib/files';
 import { toast, useAuth } from '@/lib/store';
-import { Field, Loading, PageHeader, Spinner } from '@/components/ui';
+import { Field, Loading, PageHeader, Spinner, Switch } from '@/components/ui';
 
 export default function Company() {
   const q = useCompany();
@@ -80,6 +80,16 @@ export default function Company() {
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="card space-y-2 p-4">
+          <h3 className="text-sm font-semibold">બુકિંગના નિયમ</h3>
+          <Switch
+            checked={Boolean((f as Record<string, unknown>).allowPartOverFull)}
+            onChange={(v) => setF((p) => ({ ...p, allowPartOverFull: v as unknown as string }))}
+            label="Full Day બુકિંગ હોય તો પણ Morning / Evening બુક થવા દો"
+            hint="જેમ કે: લગ્ન બપોર પછી છે તો સવારે બીજું કામ લઈ શકાય. બંધ હોય ત્યારે Full Day આખો દિવસ રોકે છે."
+          />
         </div>
 
         <div className="card grid gap-3 p-4 sm:grid-cols-2">

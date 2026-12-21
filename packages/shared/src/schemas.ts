@@ -52,7 +52,7 @@ export const bookingLineSchema = z.object({
   event: optStr(120),
   venue: optStr(200),
 });
-export const BOOKING_STATUSES = ['enquiry', 'confirmed', 'done', 'cancelled'] as const;
+export const BOOKING_STATUSES = ['enquiry', 'hold', 'confirmed', 'done', 'cancelled'] as const;
 export const bookingSchema = z
   .object({
     partyId: z.string().uuid({ message: 'Select a party' }),
@@ -76,6 +76,9 @@ export const bookingSchema = z
     lumpSum: z.boolean().default(false),
     color: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).default(''),
     lumpTotal: z.coerce.number().min(0).default(0),
+    coupleName: optStr(150),
+    dataDelivered: z.boolean().default(false),
+    dataSize: optStr(40),
   })
   // Booking range = first..last line date when lines carry dates.
   .transform((b) => {
@@ -130,6 +133,8 @@ export const companySchema = z.object({
   msgIcon: optStr(8),
   equipmentTitle: optStr(80),
   equipment: optStr(1500),
+  /** booking rule: Morning / Evening may still be booked on a date that has a Full Day booking */
+  allowPartOverFull: z.boolean().optional().default(false),
 });
 export type CompanyInput = z.infer<typeof companySchema>;
 

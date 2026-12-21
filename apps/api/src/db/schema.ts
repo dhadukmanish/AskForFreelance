@@ -134,7 +134,7 @@ export const bookings = pgTable(
     toDate: date('to_date').notNull(),
     venue: text('venue').notNull().default(''),
     event: text('event').notNull().default(''),
-    status: text('status').notNull().default('confirmed'), // enquiry | confirmed | done | cancelled
+    status: text('status').notNull().default('confirmed'), // enquiry | hold | confirmed | done | cancelled
     guests: integer('guests').notNull().default(0),
     extraCharges: amount('extra_charges'),
     discount: amount('discount'),
@@ -149,6 +149,9 @@ export const bookings = pgTable(
     deliveryDate: date('delivery_date'),
     workStatus: text('work_status').notNull().default(''), // received | editing | delivered
     notes: text('notes').notNull().default(''),
+    coupleName: text('couple_name').notNull().default(''),
+    dataDelivered: boolean('data_delivered').notNull().default(false),
+    dataSize: text('data_size').notNull().default(''),
     createdBy: uuid('created_by'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

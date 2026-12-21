@@ -5,6 +5,7 @@ import { ClipboardList, Plus } from 'lucide-react';
 import { fmtDate, todayIST } from '@aff/shared';
 import { api, qs } from '@/lib/api';
 import { STATUS_LABEL, WORK_LABEL, partyColor, type Booking } from '@/lib/hooks';
+import { StatusTag } from '@/components/StatusTag';
 import { Empty, Loading, Money, PageHeader, SearchBox, Tabs, cx } from '@/components/ui';
 
 type View = 'upcoming' | 'enquiry' | 'due' | 'past' | 'cancelled';
@@ -14,7 +15,7 @@ export default function Bookings() {
   const [s, setS] = useState('');
   const today = todayIST();
   const params =
-    view === 'upcoming' ? { from: today, status: 'confirmed' } : view === 'enquiry' ? { status: 'enquiry' } : view === 'past' ? { to: today, status: 'confirmed,done' } : view === 'cancelled' ? { status: 'cancelled' } : { status: 'confirmed,done' };
+    view === 'upcoming' ? { from: today, status: 'confirmed,hold' } : view === 'enquiry' ? { status: 'enquiry,hold' } : view === 'past' ? { to: today, status: 'confirmed,done' } : view === 'cancelled' ? { status: 'cancelled' } : { status: 'confirmed,done' };
   const q = useQuery({ queryKey: ['bookings', view, s], queryFn: () => api.get<Booking[]>(`/api/bookings${qs({ ...params, q: s })}`) });
   const rows = (q.data ?? []).filter((b) => view !== 'due' || b.balance > 0);
 
@@ -26,7 +27,7 @@ export default function Bookings() {
         onChange={setView}
         tabs={[
           { value: 'upcoming', label: 'આવનારા' },
-          { value: 'enquiry', label: 'પૂછપરછ' },
+          { value: 'enquiry', label: 'પૂછપરછ / હોલ્ડ' },
           { value: 'due', label: 'બાકી રકમ' },
           { value: 'past', label: 'જૂના' },
           { value: 'cancelled', label: 'રદ' },
@@ -44,7 +45,7 @@ export default function Bookings() {
                   <span className="flex-1 rounded" style={{ background: partyColor(b.partyColor) }} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{b.partyName}</div>
+                  <div className="truncate font-semibold"><StatusTag status={b.status} />{b.partyName}</div>
                   <div className="truncate text-xs text-slate-500">
                     {b.bookingNo} · {b.deliveryDate ? `આપવાનું ${fmtDate(b.deliveryDate)}` : `${fmtDate(b.fromDate)}${b.toDate !== b.fromDate ? ` – ${fmtDate(b.toDate)}` : ''}`}
                   </div>
@@ -53,7 +54,7 @@ export default function Bookings() {
                 <div className="text-right">
                   <Money v={b.total} className="font-semibold" />
                   <div className={cx('text-[11px]', b.status === 'cancelled' ? 'text-slate-500' : b.balance > 0 ? 'text-[#B10E1C]' : 'text-[#0E700E]')}>
-                    {b.status === 'cancelled' || b.status === 'enquiry' ? STATUS_LABEL[b.status] : b.workStatus ? WORK_LABEL[b.workStatus] : b.balance > 0 ? <>બાકી <Money v={b.balance} /></> : 'ચૂકવ્યું'}
+                    {b.status === 'cancelled' || b.status === 'enquiry' || b.status === 'hold' ? STATUS_LABEL[b.status] : b.workStatus ? WORK_LABEL[b.workStatus] : b.balance > 0 ? <>બાકી <Money v={b.balance} /></> : 'ચૂકવ્યું'}
                   </div>
                 </div>
               </Link>
