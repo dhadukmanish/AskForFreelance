@@ -30,7 +30,7 @@ export function PartyModal({ open, value, onClose, onSaved }: { open: boolean; v
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="નામ" required className="sm:col-span-2">
-          <input className="input" autoFocus value={f.name} onChange={(e) => set('name', e.target.value)} />
+          <input className="input uppercase" autoFocus value={f.name} onChange={(e) => set('name', e.target.value.toUpperCase())} />
         </Field>
         <Field label="મોબાઇલ">
           <input className="input" inputMode="tel" value={f.mobile} onChange={(e) => set('mobile', e.target.value)} />

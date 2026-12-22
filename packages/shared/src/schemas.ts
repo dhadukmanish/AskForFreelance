@@ -10,7 +10,8 @@ export const changePasswordSchema = z.object({ currentPassword: z.string().min(1
 
 
 export const partySchema = z.object({
-  name: str(120).min(1, 'Name is required'),
+  /** party names are kept in CAPITAL letters */
+  name: str(120).min(1, 'Name is required').transform((s) => s.toUpperCase()),
   company: optStr(120),
   mobile: optStr(20),
   whatsapp: optStr(20),
