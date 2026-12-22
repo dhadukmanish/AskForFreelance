@@ -113,7 +113,7 @@ function Sidebar({ nav, onNavigate, appName, sub, mini }: { nav: typeof TENANT_N
                     )
                   }>
                   <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-sm', i.color ?? 'bg-brand-600')}>{i.icon}</span>
-                  {!mini && t(i.label)}
+                  {!mini && <span className="truncate font-bold uppercase tracking-wide">{t(i.label)}</span>}
                 </NavLink>
               ))}
             </div>
@@ -132,6 +132,7 @@ function UserMenu() {
     if (!session) return;
     setSession({ ...session, user: { ...session.user, language } });
     await api.put('/api/auth/language', { language }).catch(() => undefined);
+    window.location.reload(); // every page picks up the new language
   };
   const logout = useAuth((s) => s.logout);
   const nav = useNavigate();

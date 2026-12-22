@@ -5,6 +5,7 @@ import { Landmark, MessageCircle, Plus, QrCode, Trash2, Users } from 'lucide-rea
 import { bankMessage, fmtDate, money, pendingMessage } from '@aff/shared';
 import { api, errText } from '@/lib/api';
 import { toast } from '@/lib/store';
+import { tx } from '@/lib/autoTranslate';
 import { MODE_LABEL, partyColor, useCan, useCompany, useParties, waLink, type Party } from '@/lib/hooks';
 import { Empty, Loading, Money, PageHeader, SearchBox, cx } from '@/components/ui';
 import { PartyModal, PaymentModal } from '@/components/Forms';
@@ -73,8 +74,8 @@ export function PartyLedger() {
   const reminder = pendingMessage(company.data ?? {}, p.name, q.data.balance);
   const to = p.whatsapp || p.mobile;
   const remove = async () => {
-    const hasBookings = ledger.length > 0;
-    if (!confirm(hasBookings ? `${p.name} ના જૂના બુકિંગ / પેમેન્ટ છે. પાર્ટી લિસ્ટમાંથી હટાવી દઈએ? (જૂનો હિસાબ સચવાયેલો રહેશે)` : `${p.name} ને કાઢી નાખવી છે?`)) return;
+    if (ledger.length > 0) return toast.error(tx('આ પાર્ટીના બુકિંગ કે પેમેન્ટ છે, એટલે કાઢી શકાય નહીં.'));
+    if (!confirm(`${p.name}${tx(' ને કાઢી નાખવી છે?')}`)) return;
     try {
       await api.del(`/api/parties/${p.id}`);
       qc.invalidateQueries({ queryKey: ['parties'] });

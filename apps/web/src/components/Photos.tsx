@@ -5,6 +5,7 @@ import { api, errText } from '@/lib/api';
 import { toast, useAuth } from '@/lib/store';
 import { fileToJpeg, downloadBlob } from '@/lib/files';
 import { cx } from './ui';
+import { tx } from '@/lib/autoTranslate';
 
 type Photo = { id: string; createdAt: string };
 
@@ -114,7 +115,7 @@ export function BookingPhotos({ bookingId, canEdit }: { bookingId: string; canEd
     qc.invalidateQueries({ queryKey: key });
   };
   const del = async (id: string) => {
-    if (!confirm('આ ફોટો કાઢી નાખવો છે?')) return;
+    if (!confirm(tx('આ ફોટો કાઢી નાખવો છે?'))) return;
     try {
       await api.del(`/api/photos/${id}`);
       setOpen(undefined);

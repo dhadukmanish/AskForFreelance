@@ -136,9 +136,11 @@ export default async function bookingRoutes(app: FastifyInstance) {
   app.delete('/api/parties/:id', adm, async (req) => {
     const p = await ownParty(T(req), idParam(req));
     const [{ n }] = await db.select({ n: dsql<number>`count(*)::int` }).from(schema.bookings).where(eq(schema.bookings.partyId, p.id));
-    if (n) await db.update(schema.parties).set({ isActive: false }).where(eq(schema.parties.id, p.id));
-    else await db.delete(schema.parties).where(eq(schema.parties.id, p.id));
-    return { ok: true, archived: n > 0 };
+    const [{ m }] = await db.select({ m: dsql<number>`count(*)::int` }).from(schema.payments).where(eq(schema.payments.partyId, p.id));
+    // A party with any booking or payment is kept: deleting it would break the accounts.
+    if (n || m) throw badRequest('આ પાર્ટીના બુકિંગ કે પેમેન્ટ છે, એટલે કાઢી શકાય નહીં.');
+    await db.delete(schema.parties).where(eq(schema.parties.id, p.id));
+    return { ok: true };
   });
   /** Ledger: bookings (debit) and payments (credit) by date with running balance. */
   app.get('/api/parties/:id/ledger', pre, async (req) => {

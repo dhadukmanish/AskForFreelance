@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import { gu } from 'date-fns/locale';
+import { toEnglish } from '@/lib/autoTranslate';
 import 'react-day-picker/style.css';
 import { CalendarDays, X } from 'lucide-react';
 import { fmtDate, parseDmy, todayIST } from '@aff/shared';
@@ -123,7 +124,7 @@ export function DateInput({
         <DayPicker
           className={pickerClass}
           mode="single"
-          locale={gu}
+          locale={toEnglish() ? undefined : gu}
           selected={toDate(value)}
           defaultMonth={toDate(value) ?? toDate(min) ?? toDate(todayIST())}
           onSelect={(d) => {
@@ -183,7 +184,7 @@ export function DateRangeInput({
         <DayPicker
           className={pickerClass}
           mode="range"
-          locale={gu}
+          locale={toEnglish() ? undefined : gu}
           selected={range}
           defaultMonth={toDate(from) ?? toDate(todayIST())}
           onSelect={(r) => {
