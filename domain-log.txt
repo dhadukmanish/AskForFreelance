@@ -1,0 +1,70 @@
+===== 12/22/2026 20:03:52.58
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   domain-log.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+Everything up-to-date
+HEAD is now at 4612110 Domain: move AskForFreelance to booking.kriviai.in (old domain redirects)
+
+== 1/5 DNS check for booking.kriviai.in
+server: 213.210.37.67 172.16.3.1 172.16.1.1 172.16.2.1 172.16.0.1 172.16.6.1 172.16.7.1 172.16.4.1 172.16.5.1 172.16.8.1 2a02:4780:12:18a6::1 fd8e:e485:8319::1    booking.kriviai.in → 213.210.37.67
+
+== 2/5 nginx site for booking.kriviai.in
+2026/12/22 14:33:56 [warn] 329343#329343: protocol options redefined for 0.0.0.0:443 in /etc/nginx/sites-enabled/motiwala.pratishthabridal.com:8
+2026/12/22 14:33:56 [warn] 329343#329343: protocol options redefined for 0.0.0.0:443 in /etc/nginx/sites-enabled/nx_mot:24
+2026/12/22 14:33:56 [warn] 329343#329343: protocol options redefined for [::]:443 in /etc/nginx/sites-enabled/studio.pratishthabridal.in:47
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+== 3/5 HTTPS certificate
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+Requesting a certificate for booking.kriviai.in
+
+Successfully received certificate.
+Certificate is saved at: /etc/letsencrypt/live/booking.kriviai.in/fullchain.pem
+Key is saved at:         /etc/letsencrypt/live/booking.kriviai.in/privkey.pem
+This certificate expires on 2027-03-22.
+These files will be updated when the certificate renews.
+Certbot has set up a scheduled task to automatically renew this certificate in the background.
+
+Deploying certificate
+Successfully deployed certificate for booking.kriviai.in to /etc/nginx/sites-enabled/booking.kriviai.in
+Congratulations! You have successfully enabled HTTPS on https://booking.kriviai.in
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+If you like Certbot, please consider supporting our work by:
+ * Donating to ISRG / Let's Encrypt:   https://letsencrypt.org/donate
+ * Donating to EFF:                    https://eff.org/donate-le
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+2026/12/22 14:34:15 [warn] 330861#330861: protocol options redefined for 0.0.0.0:443 in /etc/nginx/sites-enabled/motiwala.pratishthabridal.com:8
+2026/12/22 14:34:15 [warn] 330861#330861: protocol options redefined for 0.0.0.0:443 in /etc/nginx/sites-enabled/nx_mot:24
+2026/12/22 14:34:15 [warn] 330861#330861: protocol options redefined for [::]:443 in /etc/nginx/sites-enabled/studio.pratishthabridal.in:47
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+== 4/5 App URL → https://booking.kriviai.in
+ Container askforfreelance-db-1 Running 
+ Container askforfreelance-web-1 Running 
+ Container askforfreelance-api-1 Recreate 
+ Container askforfreelance-api-1 Recreated 
+ Container askforfreelance-db-1 Waiting 
+ Container askforfreelance-db-1 Healthy 
+ Container askforfreelance-api-1 Starting 
+ Container askforfreelance-api-1 Started 
+
+== 5/5 free.pratishthabridal.in → redirect to booking.kriviai.in
+2026/12/22 14:34:31 [warn] 332181#332181: protocol options redefined for 0.0.0.0:443 in /etc/nginx/sites-enabled/motiwala.pratishthabridal.com:8
+2026/12/22 14:34:31 [warn] 332181#332181: protocol options redefined for 0.0.0.0:443 in /etc/nginx/sites-enabled/nx_mot:24
+2026/12/22 14:34:31 [warn] 332181#332181: protocol options redefined for [::]:443 in /etc/nginx/sites-enabled/studio.pratishthabridal.in:47
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+https://booking.kriviai.in → HTTP 200
+{"message":"ok","data":{"status":"up","time":"2026-12-22T14:34:31.674Z"}}
+DOMAIN DONE ✔
+===== exit 0 
