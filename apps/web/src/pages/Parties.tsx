@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { Landmark, MessageCircle, Plus, QrCode, Users } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Landmark, MessageCircle, Plus, QrCode, Trash2, Users } from 'lucide-react';
 import { bankMessage, fmtDate, money, pendingMessage } from '@aff/shared';
-import { api } from '@/lib/api';
+import { api, errText } from '@/lib/api';
+import { toast } from '@/lib/store';
 import { MODE_LABEL, partyColor, useCan, useCompany, useParties, waLink, type Party } from '@/lib/hooks';
 import { Empty, Loading, Money, PageHeader, SearchBox, cx } from '@/components/ui';
 import { PartyModal, PaymentModal } from '@/components/Forms';
@@ -65,10 +66,24 @@ export function PartyLedger() {
   const [pay, setPay] = useState(false);
   const [edit, setEdit] = useState(false);
   const [qr, setQr] = useState(false);
+  const nav = useNavigate();
+  const qc = useQueryClient();
   if (q.isLoading || !q.data) return <Loading />;
   const { party: p, ledger } = q.data;
   const reminder = pendingMessage(company.data ?? {}, p.name, q.data.balance);
   const to = p.whatsapp || p.mobile;
+  const remove = async () => {
+    const hasBookings = ledger.length > 0;
+    if (!confirm(hasBookings ? `${p.name} ના જૂના બુકિંગ / પેમેન્ટ છે. પાર્ટી લિસ્ટમાંથી હટાવી દઈએ? (જૂનો હિસાબ સચવાયેલો રહેશે)` : `${p.name} ને કાઢી નાખવી છે?`)) return;
+    try {
+      await api.del(`/api/parties/${p.id}`);
+      qc.invalidateQueries({ queryKey: ['parties'] });
+      toast.success('પાર્ટી હટાવી');
+      nav('/parties', { replace: true });
+    } catch (e) {
+      toast.error(errText(e));
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -78,7 +93,10 @@ export function PartyLedger() {
             <div className="truncate text-lg font-bold">{p.name}</div>
             <div className="truncate text-xs opacity-85">{[p.company, p.mobile, p.city].filter(Boolean).join(' · ')}</div>
           </div>
-          {allow('write') && <button className="rounded bg-white/15 px-2.5 py-1 text-xs font-semibold" onClick={() => setEdit(true)}>બદલો</button>}
+          <div className="flex shrink-0 gap-1.5">
+            {allow('write') && <button className="rounded bg-white/15 px-2.5 py-1 text-xs font-semibold" onClick={() => setEdit(true)}>બદલો</button>}
+            {allow('settings') && <button className="rounded bg-red-500/80 px-2 py-1 text-white" onClick={remove} aria-label="પાર્ટી કાઢો" title="પાર્ટી કાઢો"><Trash2 className="h-3.5 w-3.5" /></button>}
+          </div>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           <div className="rounded bg-white/15 p-2"><div className="text-[11px] opacity-85">કુલ ચાર્જ</div><Money v={q.data.billed} className="font-bold" /></div>

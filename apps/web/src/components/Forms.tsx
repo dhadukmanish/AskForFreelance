@@ -57,6 +57,11 @@ export function PartyModal({ open, value, onClose, onSaved }: { open: boolean; v
               className={cx('flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold', !f.color ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-300')}>
               <span className="h-3 w-3 rounded-full" style={{ background: DEFAULT_PARTY_COLOR }} /> Default
             </button>
+            <label title="બીજો કોઈ પણ રંગ" className={cx('relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1', f.color && !PARTY_COLORS.includes(f.color) ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-300')}>
+              <span className="h-4 w-4 rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]" style={f.color && !PARTY_COLORS.includes(f.color) ? { background: f.color } : undefined} />
+              બીજો રંગ
+              <input type="color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={f.color || DEFAULT_PARTY_COLOR} onChange={(e) => set('color', e.target.value)} aria-label="બીજો રંગ પસંદ કરો" />
+            </label>
           </div>
         </Field>
       </div>
