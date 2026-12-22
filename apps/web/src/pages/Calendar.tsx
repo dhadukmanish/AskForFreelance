@@ -21,7 +21,7 @@ interface CalBooking {
   event: string;
   total: number;
   color?: string;
-  items: { itemId: string; name: string; color: string; qty: number; slot: string; date?: string | null; event?: string; venue?: string }[];
+  items: { itemId: string; name: string; kind?: string; color: string; qty: number; slot: string; date?: string | null; event?: string; venue?: string }[];
 }
 interface Cal {
   from: string;
@@ -37,6 +37,20 @@ const MONTHS = ['જાન્યુઆરી', 'ફેબ્રુઆરી', '�
 const dow = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 const weekStart = (iso: string) => addDays(iso, -dow(iso));
 /** Light background + coloured left edge from an item colour (#RRGGBB); text stays dark. */
+/** M / E / F letters for the part of day booked on that date (day services only). */
+const PART_TAG: Record<string, [string, string]> = { Morning: ['M', 'bg-sky-500'], Evening: ['E', 'bg-violet-600'], '': ['F', 'bg-emerald-600'] };
+function PartTags({ b, date }: { b: { items: { kind?: string; slot: string; date?: string | null }[]; fromDate: string; toDate: string }; date: string }) {
+  const parts = [...new Set(b.items.filter((i) => i.kind === 'day' && (i.date ? i.date === date : b.fromDate <= date && b.toDate >= date)).map((i) => i.slot))].filter((p) => p in PART_TAG);
+  if (!parts.length) return null;
+  const list = parts.includes('') ? [''] : parts;
+  return (
+    <>
+      {list.map((p) => (
+        <span key={p} title={p || 'Full Day'} className={`mr-0.5 inline-block w-3.5 rounded-sm text-center align-middle text-[9px] font-bold leading-[14px] text-white ${PART_TAG[p][1]}`}>{PART_TAG[p][0]}</span>
+      ))}
+    </>
+  );
+}
 const tint = (hex?: string) => ({ background: `${hex ?? '#5B5FC7'}1F`, borderLeft: `3px solid ${hex ?? '#5B5FC7'}`, color: '#242424' });
 
 export default function Calendar() {
@@ -106,7 +120,7 @@ export default function Calendar() {
 
   const chip = (b: CalBooking, date: string) => (
     <Link key={b.id} to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className={cx('block rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95', view === 'month' ? 'line-clamp-2 break-words' : 'truncate', b.status === 'enquiry' && 'border border-dashed border-orange-400', b.status === 'hold' && 'border border-dashed border-yellow-500')} style={tint(partyColor(b.color))} title={`${b.partyName} · ${b.items.map((i) => i.name).join(', ')}`}>
-      <StatusTag status={b.status} /><span className="font-semibold">{b.partyName}</span>
+      <PartTags b={b} date={date} /><StatusTag status={b.status} /><span className="font-semibold">{b.partyName}</span>
       {view === 'week' && <span className="block truncate text-slate-600">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</span>}
       {view === 'month' && b.fromDate !== b.toDate && date === b.fromDate && <span className="text-slate-500"> →{fmtDate(b.toDate).slice(0, 5)}</span>}
     </Link>
@@ -127,7 +141,7 @@ export default function Calendar() {
           <Link key={b.id} to={`/bookings/${b.id}`} className="flex gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-slate-50">
             <span className="w-1 shrink-0 rounded" style={{ background: partyColor(b.color) }} />
             <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold"><StatusTag status={b.status} />{b.partyName}</div>
+              <div className="truncate font-semibold"><PartTags b={b} date={sel} /><StatusTag status={b.status} />{b.partyName}</div>
               <div className="truncate text-xs text-slate-500">{b.items.map((i) => `${i.name}${i.slot ? ` (${i.slot})` : ''}`).join(', ')}</div>
               <div className="truncate text-xs text-slate-500">{b.no} · {b.deliveryDate ? `આપવાનું ${fmtDate(b.deliveryDate)}` : `${fmtDate(b.fromDate)}${b.toDate !== b.fromDate ? ` – ${fmtDate(b.toDate)}` : ''}`} · {STATUS_LABEL[b.status]}</div>
             </div>

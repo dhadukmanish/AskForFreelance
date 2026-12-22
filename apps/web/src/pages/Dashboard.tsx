@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, IndianRupee, Plus, Send, Wallet } from 'lucide-react';
+import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, IndianRupee, Phone, Plus, Send, Wallet } from 'lucide-react';
 import { addDays, addMonths, fmtDate, todayIST } from '@aff/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/store';
@@ -20,7 +20,7 @@ interface Dash {
   totalBooked: number;
   totalReceived: number;
   totalPending: number;
-  upcoming: { id: string; no: string; fromDate: string; toDate: string; deliveryDate: string | null; status: string; total: number; partyName: string; venue: string; balance: number; items?: { name: string; color: string }[] }[];
+  upcoming: { id: string; no: string; fromDate: string; toDate: string; deliveryDate: string | null; status: string; total: number; partyName: string; venue: string; balance: number; partyMobile?: string; partyWhatsapp?: string; items?: { name: string; color: string }[] }[];
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -173,6 +173,13 @@ export default function Dashboard() {
                   </span>
                 ))}
               </div>
+              {(b.partyMobile || b.partyWhatsapp) && (
+                <span role="button" tabIndex={0} aria-label={`Call ${b.partyName}`} title="Call"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.location.href = `tel:${(b.partyMobile || b.partyWhatsapp)!.replace(/[^\d+]/g, '')}`; }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm active:scale-95">
+                  <Phone className="h-4 w-4" />
+                </span>
+              )}
               <div className="ml-auto text-right">
                 <Money v={b.total} className="font-semibold" />
                 <div className="mt-0.5">

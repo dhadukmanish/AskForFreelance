@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { MessageCircle, Pencil, Plus, Send, Trash2 } from 'lucide-react';
-import { bookingMessage, fmtDate, money } from '@aff/shared';
+import { bookingMessage, dataDeliveredMessage, fmtDate, money } from '@aff/shared';
 import { api, useSave } from '@/lib/api';
 import { MODE_LABEL, STATUS_LABEL, UNIT_LABEL, WORK_LABEL, useCan, useCompany, waLink, type Booking } from '@/lib/hooks';
 import { Confirm, Loading, Money, cx } from '@/components/ui';
@@ -38,6 +38,16 @@ export default function BookingView() {
     status: b.status,
     lines: (b.lines ?? []).map((l) => ({ date: l.lineDate, event: l.event, venue: l.venue, itemName: l.itemName, qty: l.qty, slot: l.slot })),
   });
+
+  const dataMsg = b.dataDelivered
+    ? dataDeliveredMessage(company.data ?? {}, {
+        partyName: p.name,
+        coupleName: b.coupleName,
+        bookingNo: b.bookingNo,
+        dataSize: b.dataSize,
+        dates: [...new Set((b.lines ?? []).map((l) => l.lineDate || b.fromDate))].sort(),
+      })
+    : '';
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
@@ -103,6 +113,7 @@ export default function BookingView() {
         {allow('write') && b.status !== 'cancelled' && <button className="btn-primary py-2.5" onClick={() => setPay(true)}><Plus className="h-4 w-4" /> પેમેન્ટ મળ્યું</button>}
         <a className={cx('btn-wa py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, msg)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp ખોલો</a>
         <button className="btn-secondary py-2.5" disabled={!to || send.isPending} onClick={() => send.mutate({ method: 'post', url: '/api/whatsapp/send', body: { to, message: msg, eventType: 'BOOKING', refId: b.id } })}><Send className="h-4 w-4" /> API થી મોકલો</button>
+        {b.dataDelivered && <a className={cx('btn-wa col-span-2 py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, dataMsg)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> Data Delivered મેસેજ મોકલો</a>}
         {allow('write') && b.status !== 'cancelled' && <Link to={`/bookings/${b.id}/edit`} className="btn-secondary py-2.5"><Pencil className="h-4 w-4" /> બદલો</Link>}
         {allow('write') && (b.status === 'enquiry' || b.status === 'hold') && <button className="btn-secondary py-2.5" onClick={() => status.mutate({ method: 'post', url: `/api/bookings/${b.id}/status`, body: { status: 'confirmed' } })}>કન્ફર્મ કરો</button>}
       </div>

@@ -110,6 +110,35 @@ export function bookingMessage(p: MsgProfile, b: MsgBooking) {
     .join('\n');
 }
 
+/** "Your data is delivered" message for the party. */
+export function dataDeliveredMessage(p: MsgProfile, b: { partyName: string; coupleName?: string; bookingNo: string; dates: string[]; dataSize?: string }) {
+  return [
+    head(p),
+    '📦 *DATA DELIVERED*',
+    '',
+    `Dear ${b.partyName},`,
+    '',
+    '✅ *Your photos / videos have been delivered!*',
+    '',
+    LINE,
+    `Booking ID :- ${b.bookingNo}`,
+    b.coupleName ? `Couple :- ${b.coupleName}` : null,
+    b.dates.length ? `Event Date :- ${b.dates.map((d) => fmtLong(d)).join(', ')}` : null,
+    b.dataSize ? `Data Size :- *${b.dataSize}*` : null,
+    LINE,
+    '',
+    'Please check everything and keep a backup copy safely.',
+    'Thank you for choosing us — it was a pleasure to be part of your special day! 🙏',
+    '',
+    'Warm Regards,',
+    `Team ${(p.name || '').toUpperCase()}`,
+    '',
+    p.tagline || null,
+  ]
+    .filter((x) => x !== null)
+    .join('\n');
+}
+
 /** Free dates grouped by month: "DECEMBER – 2026\n15, 16, 17". */
 export function freeDatesMessage(p: MsgProfile, dates: string[]) {
   const by = new Map<string, string[]>();

@@ -7,7 +7,7 @@ import { HttpError, badRequest, notFound } from '../lib/errors';
 import { parse } from '../lib/validate';
 import { like, logActivity } from '../lib/util';
 import { getSetting, nextBookingNo, waTemplates, type WaStored } from '../services/settings';
-import { availability, findClashes, getOffDays, projectAvailability, setOffDays } from '../services/availability';
+import { DAY_SLOTS, availability, findClashes, getOffDays, projectAvailability, setOffDays } from '../services/availability';
 import { enqueue } from '../services/whatsapp';
 import { STARTER_ITEMS } from '../services/starter';
 import { removeBookingPhotoFiles } from './photos';
@@ -400,7 +400,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const ids = rows.map((r) => r.id);
     const lines = ids.length
       ? await db
-          .select({ bookingId: schema.bookingLines.bookingId, itemId: schema.bookingLines.itemId, name: schema.items.name, color: schema.items.color, qty: schema.bookingLines.qty, slot: schema.bookingLines.slot, date: schema.bookingLines.lineDate, event: schema.bookingLines.event, venue: schema.bookingLines.venue })
+          .select({ bookingId: schema.bookingLines.bookingId, itemId: schema.bookingLines.itemId, name: schema.items.name, kind: schema.items.kind, color: schema.items.color, qty: schema.bookingLines.qty, slot: schema.bookingLines.slot, date: schema.bookingLines.lineDate, event: schema.bookingLines.event, venue: schema.bookingLines.venue })
           .from(schema.bookingLines)
           .innerJoin(schema.items, eq(schema.items.id, schema.bookingLines.itemId))
           .where(inArray(schema.bookingLines.bookingId, ids))
@@ -434,18 +434,23 @@ export default async function bookingRoutes(app: FastifyInstance) {
     const q = parse(z.object({ from: isoQ, to: isoQ }), req.query);
     if (q.to < q.from || q.to > addDays(q.from, 370)) throw badRequest('Choose a range up to one year');
     const items = await db.select().from(schema.items).where(and(eq(schema.items.tenantId, T(req)), eq(schema.items.isActive, true), ne(schema.items.kind, 'project')));
-    const free = new Set<string>();
-    const half = new Map<string, Set<string>>();
-    for (const it of items) {
-      for (const d of await availability(T(req), it, q.from, q.to)) {
-        if (d.free > 0) free.add(d.date);
-        else for (const s of d.slots ?? []) if (s.free > 0) half.set(d.date, (half.get(d.date) ?? new Set()).add(s.name));
+    // A date is free only when EVERY service is still free on it (one booking = the owner is busy).
+    // Half day: Morning / Evening free in every day-service (and every other service still has room).
+    const per = await Promise.all(items.map(async (it) => ({ it, days: new Map((await availability(T(req), it, q.from, q.to)).map((d) => [d.date, d])) })));
+    const dates: string[] = [];
+    const partial: { date: string; slots: string[] }[] = [];
+    if (per.length)
+      for (let d = q.from; d <= q.to; d = addDays(d, 1)) {
+        const rows = per.map((p) => ({ kind: p.it.kind, a: p.days.get(d) }));
+        if (rows.some((r) => !r.a)) continue;
+        if (rows.every((r) => r.a!.free > 0)) {
+          dates.push(d);
+          continue;
+        }
+        const slots = DAY_SLOTS.filter((s) => rows.every((r) => (r.kind === 'day' ? (r.a!.slots?.find((x) => x.name === s)?.free ?? 0) > 0 : r.a!.free > 0)));
+        if (slots.length) partial.push({ date: d, slots });
       }
-    }
-    return {
-      dates: [...free].sort(),
-      partial: [...half].filter(([d]) => !free.has(d)).map(([date, s]) => ({ date, slots: [...s] })).sort((a, b) => (a.date < b.date ? -1 : 1)),
-    };
+    return { dates, partial };
   });
 
   // ---------------- dashboard
@@ -462,7 +467,7 @@ export default async function bookingRoutes(app: FastifyInstance) {
                    - coalesce((SELECT sum(amount) FROM payments y WHERE y.party_id=p.id),0) bal
         FROM parties p WHERE p.tenant_id = ${t}) x`);
     const upcoming = await db
-      .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, deliveryDate: schema.bookings.deliveryDate, status: schema.bookings.status, total: schema.bookings.total, partyName: schema.parties.name, venue: schema.bookings.venue })
+      .select({ id: schema.bookings.id, no: schema.bookings.bookingNo, fromDate: schema.bookings.fromDate, toDate: schema.bookings.toDate, deliveryDate: schema.bookings.deliveryDate, status: schema.bookings.status, total: schema.bookings.total, partyName: schema.parties.name, partyMobile: schema.parties.mobile, partyWhatsapp: schema.parties.whatsapp, venue: schema.bookings.venue })
       .from(schema.bookings)
       .innerJoin(schema.parties, eq(schema.parties.id, schema.bookings.partyId))
       .where(and(eq(schema.bookings.tenantId, t), inArray(schema.bookings.status, ['enquiry', 'hold', 'confirmed']), gte(schema.bookings.toDate, today)))

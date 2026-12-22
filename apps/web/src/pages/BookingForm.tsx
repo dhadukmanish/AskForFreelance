@@ -160,7 +160,7 @@ export default function BookingForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-3 pb-24">
-      <div className="card relative z-10 p-4">
+      <div className="card relative p-4" style={{ zIndex: rows.length + 2 }}>
         <Head icon={<UserRound className="h-4 w-4" />} tone="from-indigo-600 to-blue-500" title="પાર્ટી / કંપની" />
         <Field label="પાર્ટી પસંદ કરો" required>
           <div className="flex gap-2">
@@ -193,8 +193,8 @@ export default function BookingForm() {
         const it = itemById.get(r.itemId);
         const bad = clashes.filter((c) => c.itemId === r.itemId && c.date === r.date && (!c.slot || c.slot === r.slot));
         return (
-          <div key={r.key} className="card space-y-2.5 overflow-hidden border-l-4 border-l-brand-600 p-4">
-            <div className="-mx-4 -mt-4 mb-1 flex items-center gap-2.5 bg-gradient-to-r from-brand-600 to-violet-500 px-4 py-2.5 text-white">
+          <div key={r.key} className="card relative space-y-2.5 border-l-4 border-l-brand-600 p-4" style={{ zIndex: rows.length - i + 1 }}>
+            <div className="-mx-4 -mt-4 mb-1 flex items-center gap-2.5 rounded-tr-[inherit] bg-gradient-to-r from-brand-600 to-violet-500 px-4 py-2.5 text-white">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-brand-700">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.date ? fmtDate(r.date) : 'તારીખ પસંદ કરો'}{r.event && <span className="font-medium text-white/85"> · {r.event}</span>}</span>
               {rows.length > 1 && <button className="rounded p-1.5 text-white/80 hover:bg-white/20 hover:text-white" aria-label="આ લાઇન કાઢો" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></button>}
