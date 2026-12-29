@@ -90,6 +90,12 @@ export default function Company() {
             label="Full Day બુકિંગ હોય તો પણ Morning / Evening બુક થવા દો"
             hint="જેમ કે: લગ્ન બપોર પછી છે તો સવારે બીજું કામ લઈ શકાય. બંધ હોય ત્યારે Full Day આખો દિવસ રોકે છે."
           />
+          <Switch
+            checked={Boolean((f as Record<string, unknown>).quotationEnabled)}
+            onChange={(v) => setF((p) => ({ ...p, quotationEnabled: v as unknown as string }))}
+            label="Quotation (ભાવપત્રક) ચાલુ કરો"
+            hint="Menu માં Quotations આવશે: સાદું quotation બનાવી રંગીન PDF તરીકે WhatsApp પર મોકલી શકાશે. Logo, બેંક, UPI અને Terms આ પેજ પરથી જ PDF માં આવશે."
+          />
         </div>
 
         <div className="card grid gap-3 p-4 sm:grid-cols-2">

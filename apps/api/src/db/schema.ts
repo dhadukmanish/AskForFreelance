@@ -163,6 +163,25 @@ export const bookings = pgTable(
   ],
 );
 
+/** Quotations (estimates) — the form is kept as JSON; total kept for the list. */
+export const quotations = pgTable(
+  'quotations',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+    quoteNo: text('quote_no').notNull(),
+    partyName: text('party_name').notNull(),
+    mobile: text('mobile').notNull().default(''),
+    quoteDate: date('quote_date').notNull(),
+    total: amount('total'),
+    data: jsonb('data').notNull(),
+    createdBy: uuid('created_by'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('quotations_no_uq').on(t.tenantId, t.quoteNo), index('quotations_tenant_idx').on(t.tenantId, t.quoteDate)],
+);
+
 /** Photos attached to a booking; the file lives in UPLOAD_DIR/<tenant>/<id>.jpg */
 export const bookingPhotos = pgTable(
   'booking_photos',

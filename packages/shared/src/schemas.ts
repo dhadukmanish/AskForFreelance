@@ -136,7 +136,35 @@ export const companySchema = z.object({
   equipment: optStr(1500),
   /** booking rule: Morning / Evening may still be booked on a date that has a Full Day booking */
   allowPartOverFull: z.boolean().optional().default(false),
+  /** show the Quotations menu */
+  quotationEnabled: z.boolean().optional().default(false),
 });
+
+/** A simple quotation (estimate) for a party — shared as a PDF. Not a booking; blocks no date. */
+export const quotationLineSchema = z.object({
+  date: z.string().max(10).optional().default(''),
+  event: optStr(80),
+  service: str(120).min(1, 'Service is required'),
+  qty: z.coerce.number().min(0).default(1),
+  rate: z.coerce.number().min(0).default(0),
+});
+export const quotationSchema = z.object({
+  partyName: str(120).min(1, 'Party name is required').transform((s) => s.toUpperCase()),
+  mobile: optStr(20),
+  coupleName: optStr(150),
+  venue: optStr(200),
+  quoteDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  validTill: z.string().max(10).optional().default(''),
+  lines: z.array(quotationLineSchema).min(1, 'Add at least one service').max(60),
+  discount: z.coerce.number().min(0).default(0),
+  extra: z.coerce.number().min(0).default(0),
+  notes: optStr(2000),
+});
+export type QuotationInput = z.infer<typeof quotationSchema>;
+export const quotationTotal = (q: { lines: { qty: number; rate: number }[]; discount: number; extra: number }) => {
+  const sub = q.lines.reduce((a, l) => a + l.qty * l.rate, 0);
+  return { sub, total: Math.max(0, Math.round((sub + q.extra - q.discount) * 100) / 100) };
+};
 export type CompanyInput = z.infer<typeof companySchema>;
 
 export const waConfigSchema = z.object({

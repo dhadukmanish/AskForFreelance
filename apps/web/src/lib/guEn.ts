@@ -76,5 +76,7 @@ export const GU_EN: Record<string, string> = {
   'WhatsApp મેસેજ પ્રોફાઇલ': 'WhatsApp message profile', 'બુકિંગ કન્ફર્મેશન અને ખાલી તારીખોના મેસેજમાં આ વિગતો જશે.': 'These details go into booking confirmation and free dates messages.', 'પેમેન્ટ રસીદ': 'Payment receipt',
   'બાકીની યાદ': 'Due reminder', 'બુકિંગ, રસીદ, બાકીની યાદ અને ખાલી તારીખો WhatsApp પર': 'Bookings, receipts, reminders and free dates on WhatsApp', 'બુકિંગ સેવ થાય ત્યારે confirmation મોકલો': 'Send confirmation when a booking is saved',
   'પાર્ટીનો મોબાઇલ હોય અને WhatsApp ચાલુ હોય ત્યારે': 'When the party has a mobile and WhatsApp is on', 'પેમેન્ટ મળે ત્યારે રસીદ મોકલો': 'Send receipt on payment', '= પસંદ કરેલી ખાલી તારીખો.': '= the selected free dates.',
+  'Quotation (ભાવપત્રક) ચાલુ કરો': 'Turn on Quotations',
+  'Menu માં Quotations આવશે: સાદું quotation બનાવી રંગીન PDF તરીકે WhatsApp પર મોકલી શકાશે. Logo, બેંક, UPI અને Terms આ પેજ પરથી જ PDF માં આવશે.': 'Adds Quotations to the menu: make a simple quotation and send it as a colourful PDF on WhatsApp. Logo, bank, UPI and terms on this page go into the PDF.',
   'આ પાર્ટીના બુકિંગ કે પેમેન્ટ છે, એટલે કાઢી શકાય નહીં.': 'This party has bookings or payments, so it cannot be deleted.',
 };

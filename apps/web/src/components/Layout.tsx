@@ -23,10 +23,12 @@ import {
   UserCog,
   X,
   PanelLeftClose,
+  FileText,
   PanelLeftOpen,
 } from 'lucide-react';
 import { LANGUAGES, fmtDate, type Lang } from '@aff/shared';
 import { useAuth } from '@/lib/store';
+import { useQuery } from '@tanstack/react-query';
 import { api, queryClient } from '@/lib/api';
 import { CompanySwitcher } from './CompanySwitcher';
 import { useCan } from '@/lib/hooks';
@@ -34,7 +36,7 @@ import { roleName, type Permission } from '@aff/shared';
 import { cx } from './ui';
 import { useT } from '@/lib/i18n';
 
-export type NavItem = { to: string; label: string; icon: ReactNode; color?: string; adminOnly?: boolean; end?: boolean; perm?: Permission | Permission[] };
+export type NavItem = { to: string; label: string; icon: ReactNode; color?: string; flag?: 'quotationEnabled'; adminOnly?: boolean; end?: boolean; perm?: Permission | Permission[] };
 
 export const TENANT_NAV: { section: string; items: NavItem[] }[] = [
   {
@@ -44,6 +46,7 @@ export const TENANT_NAV: { section: string; items: NavItem[] }[] = [
       { to: '/calendar', color: 'bg-sky-500', label: 'Calendar', icon: <CalendarDays className="h-4 w-4" /> },
       { to: '/bookings', color: 'bg-violet-500', label: 'Bookings', icon: <ClipboardList className="h-4 w-4" /> },
       { to: '/share', color: 'bg-emerald-500', label: 'Share free dates', icon: <Send className="h-4 w-4" /> },
+      { to: '/quotations', color: 'bg-cyan-600', label: 'Quotations', icon: <FileText className="h-4 w-4" />, flag: 'quotationEnabled' },
       { to: '/payments', color: 'bg-amber-500', label: 'Payments', icon: <IndianRupee className="h-4 w-4" />, perm: 'money' },
       { to: '/reports', color: 'bg-rose-500', label: 'Reports', icon: <BarChart3 className="h-4 w-4" />, perm: 'money' },
     ],
@@ -80,7 +83,9 @@ export function useVisibleNav(nav: typeof TENANT_NAV) {
   const role = useAuth((s) => s.session?.user.role);
   const allow = useCan();
   const permOk = (i: NavItem) => !i.perm || (Array.isArray(i.perm) ? i.perm : [i.perm]).some((p) => allow(p));
-  const on = permOk;
+  // optional features switched on in Settings → Business
+  const company = useQuery({ queryKey: ['company'], queryFn: () => api.get<Record<string, unknown>>('/api/settings/company'), enabled: nav.some((g) => g.items.some((i) => i.flag)) });
+  const on = (i: NavItem) => permOk(i) && (!i.flag || Boolean(company.data?.[i.flag]));
   return nav.map((g) => ({ ...g, items: g.items.filter((i) => (!i.adminOnly || role === 'admin') && on(i)) })).filter((g) => g.items.length);
 }
 

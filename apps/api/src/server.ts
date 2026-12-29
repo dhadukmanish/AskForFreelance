@@ -11,6 +11,7 @@ import settingsRoutes from './routes/settings';
 import companyRoutes from './routes/companies';
 import bookingRoutes from './routes/bookings';
 import photoRoutes from './routes/photos';
+import quotationRoutes from './routes/quotations';
 import { startWhatsappWorker } from './services/whatsapp';
 import { sql } from 'drizzle-orm';
 import { db } from './db/client';
@@ -28,6 +29,7 @@ export async function buildApp() {
   await app.register(companyRoutes);
   await app.register(bookingRoutes);
   await app.register(photoRoutes);
+  await app.register(quotationRoutes);
   return app;
 }
 

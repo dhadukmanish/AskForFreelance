@@ -445,7 +445,10 @@ export default async function bookingRoutes(app: FastifyInstance) {
       for (let d = q.from; d <= q.to; d = addDays(d, 1)) {
         const rows = per.map((p) => ({ kind: p.it.kind, a: p.days.get(d) }));
         if (rows.some((r) => !r.a)) continue;
-        if (rows.every((r) => r.a!.free > 0)) {
+        // Fully free = nothing booked at all: for day services Full Day AND Morning AND Evening must be free
+        // (also when Morning / Evening may sit on a Full Day — a half-day booking still makes the date busy).
+        const dayFree = (r: (typeof rows)[number]) => r.a!.free > 0 && (r.kind !== 'day' || (r.a!.slots ?? []).every((x) => x.free > 0));
+        if (rows.every(dayFree)) {
           dates.push(d);
           continue;
         }

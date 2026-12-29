@@ -43,6 +43,13 @@
       "when": 1797839559523,
       "tag": "0005_gorgeous_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798542774316,
+      "tag": "0006_nosy_the_captain",
+      "breakpoints": true
     }
   ]
 }
