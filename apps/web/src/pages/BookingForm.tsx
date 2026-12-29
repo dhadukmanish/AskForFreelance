@@ -75,6 +75,15 @@ export default function BookingForm() {
   }, [existing.data]);
 
   const itemById = useMemo(() => new Map((items.data ?? []).map((i) => [i.id, i])), [items.data]);
+  // New booking: fill the services marked "Default" in Items (once, only while the form is untouched).
+  const [defaultsDone, setDefaultsDone] = useState(false);
+  useEffect(() => {
+    if (defaultsDone || id || !items.data) return;
+    setDefaultsDone(true);
+    const defs = items.data.filter((i) => i.isDefault && i.isActive !== false);
+    if (!defs.length) return;
+    setRows((rs) => (rs.length === 1 && !rs[0].itemId ? defs.map((d) => newRow({ date: rs[0].date, itemId: d.id, rate: d.rate })) : rs));
+  }, [items.data, id, defaultsDone]);
   // Rate follows the service unless typed.
   useEffect(() => {
     if (!items.data) return;

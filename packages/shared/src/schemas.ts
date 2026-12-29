@@ -39,6 +39,8 @@ export const itemSchema = z.object({
   capacityPeriod: z.enum(['week', 'month']).default('week'),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#5B5FC7'),
   isActive: z.boolean().optional().default(true),
+  /** filled in automatically on a new booking / quotation */
+  isDefault: z.boolean().optional().default(false),
 });
 export type ItemInput = z.infer<typeof itemSchema>;
 

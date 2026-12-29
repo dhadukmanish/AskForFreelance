@@ -33,6 +33,7 @@ export interface Item {
   capacityPeriod: 'week' | 'month';
   color: string;
   isActive: boolean;
+  isDefault?: boolean;
 }
 export interface BookingLine { id?: string; itemId: string; qty: number; rate: number; days: number; slot: string; lineDate?: string | null; event?: string; venue?: string; amount?: number; itemName?: string; kind?: ItemKind; unit?: string }
 export interface Payment { id: string; partyId: string; bookingId: string | null; payDate: string; amount: number; mode: string; note: string; partyName?: string; bookingNo?: string | null }

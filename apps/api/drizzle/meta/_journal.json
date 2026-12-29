@@ -50,6 +50,13 @@
       "when": 1798542774316,
       "tag": "0006_nosy_the_captain",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798557292722,
+      "tag": "0007_hot_betty_ross",
+      "breakpoints": true
     }
   ]
 }

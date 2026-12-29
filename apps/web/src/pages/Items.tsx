@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Package, Plus, Trash2 } from 'lucide-react';
 import { useSave } from '@/lib/api';
 import { KIND_LABEL, UNIT_LABEL, useCan, useItems, type Item, type ItemKind, type SlotDef } from '@/lib/hooks';
-import { Confirm, Empty, Field, Loading, Modal, Money, PageHeader, cx } from '@/components/ui';
+import { Confirm, Empty, Field, Loading, Modal, Money, PageHeader, Switch, cx } from '@/components/ui';
 
 const KINDS: { id: ItemKind; title: string; sub: string }[] = [
   { id: 'day', title: 'દિવસ', sub: 'LED, ફોટો' },
   { id: 'slot', title: 'Slot', sub: 'ફાર્મ, હૉલ' },
   { id: 'project', title: 'Project', sub: 'એડિટિંગ' },
 ];
-const blank: Omit<Item, 'id'> = { name: '', category: '', kind: 'day', unit: 'day', rate: 0, stockQty: 1, slots: [], capacity: 4, capacityPeriod: 'week', color: '#5B5FC7', isActive: true };
+const blank: Omit<Item, 'id'> = { name: '', category: '', kind: 'day', unit: 'day', rate: 0, stockQty: 1, slots: [], capacity: 4, capacityPeriod: 'week', color: '#5B5FC7', isActive: true, isDefault: false };
 const COLORS = ['#5B5FC7', '#0F6CBD', '#B4235A', '#BC4B09', '#0B6A0B', '#616161'];
 
 function ItemModal({ value, onClose }: { value: Partial<Item> | null; onClose: () => void }) {
@@ -99,6 +99,9 @@ function ItemModal({ value, onClose }: { value: Partial<Item> | null; onClose: (
             ))}
           </div>
         </Field>
+        <div className="rounded-lg bg-brand-50 px-3 py-1 ring-1 ring-brand-100">
+          <Switch checked={!!f.isDefault} onChange={(v) => set('isDefault', v)} label="Default સર્વિસ" hint="નવા બુકિંગ અને ક્વોટેશનમાં આ સર્વિસ જાતે જ ભરાઈ જશે (ભાવ સાથે). જોઈએ તો ત્યાંથી કાઢી શકાય." />
+        </div>
       </div>
     </Modal>
   );
@@ -121,7 +124,7 @@ export default function Items() {
             <div key={i.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0">
               <span className="h-9 w-2.5 shrink-0 rounded" style={{ background: i.color }} />
               <button className="min-w-0 flex-1 text-left" onClick={() => allow('write') && setEdit(i)}>
-                <div className="truncate font-semibold">{i.name}</div>
+                <div className="truncate font-semibold">{i.name}{i.isDefault && <span className="ml-1.5 rounded-full bg-brand-600 px-1.5 py-0.5 align-middle text-[10px] font-bold text-white">DEFAULT</span>}</div>
                 <div className="text-xs text-slate-500">
                   {KIND_LABEL[i.kind]} · {i.kind === 'project' ? `${i.capacity || '∞'} / ${i.capacityPeriod === 'week' ? 'અઠવાડિયું' : 'મહિનો'}` : i.kind === 'slot' ? i.slots.map((s) => s.name).join(', ') : `સ્ટોક ${i.stockQty}`}
                 </div>

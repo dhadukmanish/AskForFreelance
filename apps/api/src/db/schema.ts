@@ -118,6 +118,7 @@ export const items = pgTable(
     capacityPeriod: text('capacity_period').notNull().default('week'), // week | month
     color: text('color').notNull().default('#5B5FC7'),
     isActive: boolean('is_active').notNull().default(true),
+    isDefault: boolean('is_default').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [index('items_tenant_idx').on(t.tenantId, t.name)],

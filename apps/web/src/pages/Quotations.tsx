@@ -72,6 +72,15 @@ function Editor({ id }: { id?: string }) {
   const [busy, setBusy] = useState<string>();
   const [preview, setPreview] = useState<string[] | null>(null);
 
+  // New quotation: start with the services marked "Default" in Items.
+  const [defaultsDone, setDefaultsDone] = useState(false);
+  useEffect(() => {
+    if (defaultsDone || id || !items.data) return;
+    setDefaultsDone(true);
+    const defs = items.data.filter((i) => i.isDefault && i.isActive !== false);
+    if (defs.length) setRows((rs) => (rs.length === 1 && !rs[0].service ? defs.map((d) => ({ ...blank(), service: d.name, rate: d.rate ? String(d.rate) : '' })) : rs));
+  }, [items.data, id, defaultsDone]);
+
   useEffect(() => {
     const d = existing.data;
     if (!d) return;
