@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Landmark, MessageCircle, Plus, QrCode, Trash2, Users } from 'lucide-react';
-import { bankMessage, fmtDate, money, pendingMessage } from '@aff/shared';
+import { FileDown, Landmark, Loader2, MessageCircle, Plus, QrCode, Trash2, Users } from 'lucide-react';
+import { bankMessage, fmtDate, money, pendingMessage, todayIST } from '@aff/shared';
 import { api, errText } from '@/lib/api';
 import { toast } from '@/lib/store';
 import { tx } from '@/lib/autoTranslate';
@@ -10,6 +10,8 @@ import { MODE_LABEL, partyColor, useCan, useCompany, useParties, waLink, type Pa
 import { Empty, Loading, Money, PageHeader, SearchBox, cx } from '@/components/ui';
 import { PartyModal, PaymentModal } from '@/components/Forms';
 import { UpiQrModal } from '@/components/UpiQr';
+import { ledgerPdf } from '@/lib/ledgerPdf';
+import { downloadBlob } from '@/lib/files';
 
 export default function Parties() {
   const q = useParties();
@@ -67,12 +69,32 @@ export function PartyLedger() {
   const [pay, setPay] = useState(false);
   const [edit, setEdit] = useState(false);
   const [qr, setQr] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const nav = useNavigate();
   const qc = useQueryClient();
   if (q.isLoading || !q.data) return <Loading />;
   const { party: p, ledger } = q.data;
+  const sum = q.data;
   const reminder = pendingMessage(company.data ?? {}, p.name, q.data.balance);
   const to = p.whatsapp || p.mobile;
+  /** Ledger PDF: on a phone the share sheet (WhatsApp) gets the file; elsewhere it downloads and WhatsApp opens. */
+  const sharePdf = async () => {
+    setPdfBusy(true);
+    try {
+      const blob = await ledgerPdf({ party: p, billed: sum.billed, paid: sum.paid, balance: sum.balance, rows: ledger }, company.data ?? {});
+      const name = `Ledger-${p.name.replace(/[^\w]+/g, '-').slice(0, 30)}-${todayIST()}.pdf`;
+      const file = new File([blob], name, { type: 'application/pdf' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: reminder }).catch(() => undefined);
+      else {
+        downloadBlob(blob, name);
+        if (to) window.open(waLink(to, reminder), '_blank');
+      }
+    } catch (e) {
+      toast.error(errText(e));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const remove = async () => {
     if (ledger.length > 0) return toast.error(tx('આ પાર્ટીના બુકિંગ કે પેમેન્ટ છે, એટલે કાઢી શકાય નહીં.'));
     if (!confirm(`${p.name}${tx(' ને કાઢી નાખવી છે?')}`)) return;
@@ -111,6 +133,9 @@ export function PartyLedger() {
           <MessageCircle className="h-4 w-4" /> બાકીની યાદ
         </a>
         {q.data.balance > 0 && <button className="btn-secondary py-2.5" onClick={() => setQr(true)}><QrCode className="h-4 w-4" /> બાકીનો QR</button>}
+        <button className="btn-wa col-span-2 py-2.5" disabled={pdfBusy} onClick={sharePdf}>
+          {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Ledger PDF → WhatsApp
+        </button>
         <a className={cx('btn-secondary py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, bankMessage(company.data ?? {}))} target="_blank" rel="noreferrer">
           <Landmark className="h-4 w-4" /> Bank details
         </a>

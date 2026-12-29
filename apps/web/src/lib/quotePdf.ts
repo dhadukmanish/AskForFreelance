@@ -7,20 +7,20 @@ import { fmtDate, money, quotationTotal, type QuotationInput } from '@aff/shared
 type Company = Record<string, any>;
 export type QuoteDoc = QuotationInput & { quoteNo: string };
 
-const W = 1240; // A4 at 150 dpi
-const H = 1754;
-const M = 70;
+export const W = 1240; // A4 at 150 dpi
+export const H = 1754;
+export const M = 70;
 const FONT = "'Segoe UI', 'Noto Sans Gujarati', 'Noto Sans', Arial, sans-serif";
-const C = { a: '#4F46E5', b: '#7C3AED', ink: '#1E1B4B', text: '#334155', mute: '#64748B', line: '#E2E8F0', zebra: '#F8FAFC', soft: '#F5F3FF', ok1: '#059669', ok2: '#0D9488' };
+export const C = { a: '#4F46E5', b: '#7C3AED', ink: '#1E1B4B', text: '#334155', mute: '#64748B', line: '#E2E8F0', zebra: '#F8FAFC', soft: '#F5F3FF', ok1: '#059669', ok2: '#0D9488' };
 
 const font = (g: CanvasRenderingContext2D, px: number, weight = 400) => (g.font = `${weight} ${px}px ${FONT}`);
-function grad(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c1 = C.a, c2 = C.b) {
+export function grad(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c1 = C.a, c2 = C.b) {
   const gr = g.createLinearGradient(x, y, x + w, y + h);
   gr.addColorStop(0, c1);
   gr.addColorStop(1, c2);
   return gr;
 }
-function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient) {
+export function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient) {
   const q = Math.min(r, w / 2, h / 2);
   g.beginPath();
   g.moveTo(x + q, y);
@@ -32,7 +32,7 @@ function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   g.fillStyle = fill;
   g.fill();
 }
-function txt(g: CanvasRenderingContext2D, s: string, x: number, y: number, px: number, color: string, weight = 400, align: CanvasTextAlign = 'left', maxW?: number) {
+export function txt(g: CanvasRenderingContext2D, s: string, x: number, y: number, px: number, color: string, weight = 400, align: CanvasTextAlign = 'left', maxW?: number) {
   font(g, px, weight);
   g.fillStyle = color;
   g.textAlign = align;
@@ -57,7 +57,7 @@ function wrap(g: CanvasRenderingContext2D, s: string, px: number, maxW: number) 
   }
   return out;
 }
-const loadImg = (src: string) =>
+export const loadImg = (src: string) =>
   new Promise<HTMLImageElement | null>((res) => {
     if (!src) return res(null);
     const i = new Image();
@@ -253,7 +253,7 @@ export async function drawQuotation(q: QuoteDoc, co: Company): Promise<HTMLCanva
 }
 
 /** Minimal PDF: one JPEG per A4 page. */
-function jpegPdf(jpegs: Uint8Array[], w: number, h: number): Blob {
+export function jpegPdf(jpegs: Uint8Array[], w: number, h: number): Blob {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -290,7 +290,7 @@ function jpegPdf(jpegs: Uint8Array[], w: number, h: number): Blob {
   return new Blob(parts as BlobPart[], { type: 'application/pdf' });
 }
 
-const toJpeg = (cv: HTMLCanvasElement) =>
+export const toJpeg = (cv: HTMLCanvasElement) =>
   new Promise<Uint8Array>((res, rej) => cv.toBlob(async (b) => (b ? res(new Uint8Array(await b.arrayBuffer())) : rej(new Error('PDF'))), 'image/jpeg', 0.9));
 
 export async function quotationPdf(q: QuoteDoc, co: Company) {
