@@ -11,7 +11,8 @@ export interface LedgerDoc {
   rows: { type: 'booking' | 'payment'; date: string; ref: string; note: string; debit: number; credit: number; balance: number }[];
 }
 
-export async function ledgerPdf(d: LedgerDoc, co: Company) {
+/** Draw the statement pages (used for the on-screen preview and the PDF). */
+export async function drawLedger(d: LedgerDoc, co: Company): Promise<HTMLCanvasElement[]> {
   await document.fonts?.ready;
   const logo = await loadImg(co.logo || '');
   const pages: HTMLCanvasElement[] = [];
@@ -135,5 +136,10 @@ export async function ledgerPdf(d: LedgerDoc, co: Company) {
     txt(c, co.tagline || 'Thank you for your business!', M, H - 38, 22, '#fff', 600, 'left', W - 2 * M - 180);
     txt(c, `Page ${i + 1} / ${pages.length}`, W - M, H - 38, 20, 'rgba(255,255,255,0.85)', 400, 'right');
   });
+  return pages;
+}
+
+export async function ledgerPdf(d: LedgerDoc, co: Company) {
+  const pages = await drawLedger(d, co);
   return jpegPdf(await Promise.all(pages.map(toJpeg)), W, H);
 }

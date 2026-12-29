@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileDown, Landmark, Loader2, MessageCircle, Plus, QrCode, Trash2, Users } from 'lucide-react';
+import { Eye, FileDown, Landmark, Loader2, MessageCircle, Plus, QrCode, Trash2, Users } from 'lucide-react';
 import { bankMessage, fmtDate, money, pendingMessage, todayIST } from '@aff/shared';
 import { api, errText } from '@/lib/api';
 import { toast } from '@/lib/store';
 import { tx } from '@/lib/autoTranslate';
 import { MODE_LABEL, partyColor, useCan, useCompany, useParties, waLink, type Party } from '@/lib/hooks';
-import { Empty, Loading, Money, PageHeader, SearchBox, cx } from '@/components/ui';
+import { Empty, Loading, Modal, Money, PageHeader, SearchBox, cx } from '@/components/ui';
 import { PartyModal, PaymentModal } from '@/components/Forms';
 import { UpiQrModal } from '@/components/UpiQr';
-import { ledgerPdf } from '@/lib/ledgerPdf';
+import { drawLedger, ledgerPdf } from '@/lib/ledgerPdf';
 import { downloadBlob } from '@/lib/files';
 
 export default function Parties() {
@@ -70,6 +70,7 @@ export function PartyLedger() {
   const [edit, setEdit] = useState(false);
   const [qr, setQr] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [preview, setPreview] = useState<string[] | null>(null);
   const nav = useNavigate();
   const qc = useQueryClient();
   if (q.isLoading || !q.data) return <Loading />;
@@ -89,6 +90,17 @@ export function PartyLedger() {
         downloadBlob(blob, name);
         if (to) window.open(waLink(to, reminder), '_blank');
       }
+    } catch (e) {
+      toast.error(errText(e));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+  const showPreview = async () => {
+    setPdfBusy(true);
+    try {
+      const pages = await drawLedger({ party: p, billed: sum.billed, paid: sum.paid, balance: sum.balance, rows: ledger }, company.data ?? {});
+      setPreview(pages.map((c) => c.toDataURL('image/jpeg', 0.85)));
     } catch (e) {
       toast.error(errText(e));
     } finally {
@@ -133,7 +145,10 @@ export function PartyLedger() {
           <MessageCircle className="h-4 w-4" /> બાકીની યાદ
         </a>
         {q.data.balance > 0 && <button className="btn-secondary py-2.5" onClick={() => setQr(true)}><QrCode className="h-4 w-4" /> બાકીનો QR</button>}
-        <button className="btn-wa col-span-2 py-2.5" disabled={pdfBusy} onClick={sharePdf}>
+        <button className="btn-secondary py-2.5" disabled={pdfBusy} onClick={showPreview}>
+          {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} Ledger Preview
+        </button>
+        <button className="btn-wa py-2.5" disabled={pdfBusy} onClick={sharePdf}>
           {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Ledger PDF → WhatsApp
         </button>
         <a className={cx('btn-secondary py-2.5', !to && 'pointer-events-none opacity-50')} href={waLink(to, bankMessage(company.data ?? {}))} target="_blank" rel="noreferrer">
@@ -169,6 +184,13 @@ export function PartyLedger() {
       </div>
       <PaymentModal open={pay} partyId={p.id} suggested={q.data.balance} onClose={() => setPay(false)} />
       <PartyModal open={edit} value={p} onClose={() => setEdit(false)} />
+      <Modal open={!!preview} onClose={() => setPreview(null)} title={`Ledger · ${p.name}`} size="lg"
+        footer={<>
+          <button className="btn-secondary" onClick={() => setPreview(null)}>Close</button>
+          <button className="btn-wa" disabled={pdfBusy} onClick={sharePdf}><FileDown className="h-4 w-4" /> PDF → WhatsApp</button>
+        </>}>
+        <div className="space-y-3 bg-slate-100 p-2">{preview?.map((src, i) => <img key={i} src={src} alt={`Page ${i + 1}`} className="w-full rounded shadow" />)}</div>
+      </Modal>
       <UpiQrModal open={qr} onClose={() => setQr(false)} partyName={p.name} mobile={to} amount={q.data.balance} />
     </div>
   );
