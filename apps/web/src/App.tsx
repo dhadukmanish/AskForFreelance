@@ -20,6 +20,7 @@ const Payments = lazy(() => import('@/pages/Payments'));
 const Start = lazy(() => import('@/pages/Start'));
 const Reports = lazy(() => import('@/pages/Reports'));
 const Quotations = lazy(() => import('@/pages/Quotations'));
+const Privacy = lazy(() => import('@/pages/Privacy'));
 const Company = lazy(() => import('@/pages/settings/Company'));
 const WhatsAppSettings = lazy(() => import('@/pages/settings/WhatsApp'));
 const Users = lazy(() => import('@/pages/settings/Users'));
@@ -67,6 +68,7 @@ export default function App() {
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route element={<RequireAuth role="super"><AppLayout admin /></RequireAuth>}>
             <Route path="/admin" element={<Clients />} />
             <Route path="/admin/clients/:id" element={<ClientDetail />} />

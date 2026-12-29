@@ -7,7 +7,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:store": "electron-builder --win appx"
   },
   "devDependencies": {
     "electron": "^33.2.1",
@@ -40,6 +41,18 @@
       "createStartMenuShortcut": true,
       "shortcutName": "AskForFreelance",
       "artifactName": "AskForFreelance-Setup-${version}.exe"
+    },
+    "appx": {
+      "identityName": "KRIVIAI.AskForFreelance",
+      "publisher": "CN=9133B89E-5FEE-45FD-BF23-BC833598AF8C",
+      "publisherDisplayName": "KRIVIAI",
+      "applicationId": "AskForFreelance",
+      "displayName": "AskForFreelance",
+      "backgroundColor": "#4F46E5",
+      "languages": [
+        "en-US"
+      ],
+      "artifactName": "AskForFreelance-Store-${version}.appx"
     }
   }
 }
