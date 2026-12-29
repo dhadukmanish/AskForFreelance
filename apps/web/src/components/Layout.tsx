@@ -314,7 +314,8 @@ export function AppLayout({ admin }: { admin?: boolean }) {
         </header>
         <div className="min-h-[calc(100vh-3rem)] bg-canvas lg:rounded-tl-xl">
           <main className="mx-auto max-w-7xl px-3 pb-28 pt-4 sm:px-5 lg:pb-10">
-            <Outlet />
+            {/* each page fades in softly when you move between screens */}
+            <div key={loc.pathname} className="page-in"><Outlet /></div>
           </main>
         </div>
       </div>

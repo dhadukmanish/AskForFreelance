@@ -12,10 +12,23 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cx('animate-spin', className ?? 'h-4 w-4')} />;
 }
 
+/** Shimmering placeholder blocks while data loads (instead of an empty screen). */
 export function Loading({ text = 'Loading…' }: { text?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-      <Spinner /> {text}
+    <div className="space-y-3 py-2" role="status" aria-label={text}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-20 rounded-xl" />)}
+      </div>
+      <div className="card space-y-3 p-4">
+        <div className="skeleton h-4 w-1/3 rounded" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className="skeleton h-10 w-10 shrink-0 rounded-lg" />
+            <div className="flex-1 space-y-2"><div className="skeleton h-3.5 w-2/3 rounded" /><div className="skeleton h-3 w-1/2 rounded" /></div>
+            <div className="skeleton h-4 w-16 rounded" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
